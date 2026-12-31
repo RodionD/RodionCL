@@ -1,0 +1,1 @@
+# Calculate append=skip os_linux_shortname==CLDLite&&mergepkg(kde-plasma/plasma-desktop)!=&&ini(update.kde-cldlite)!=off&&ini(ver.kde-cldlite)<1

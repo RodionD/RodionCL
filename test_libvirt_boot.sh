@@ -15,6 +15,7 @@ VM_NAME=""
 RAM_MB=4096
 VCPUS=4
 DIRECT_MODE=0
+AUTOLOGIN=1
 CLEANUP_ONLY=0
 DRY_RUN=0
 LIBVIRT_URI="${LIBVIRT_URI:-qemu:///system}"
@@ -37,6 +38,7 @@ Options:
   --name NAME       libvirt VM name (default: cl-test-<build_id>)
   --ram MB          Memory in MiB (default: ${RAM_MB})
   --vcpus N         vCPU count (default: ${VCPUS})
+  --no-autologin    Disable LiveCD guest autologin (to test greeter/login screen)
   --direct          Pass rootfs directly without overlayfs (writes go to rootfs!)
   --cleanup         Stop VM and unmount temporary overlayfs
   --dry-run         Generate and print libvirt XML without starting VM
@@ -49,14 +51,15 @@ EOF
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		--rootfs)   ROOTFS_DIR="$2"; shift 2 ;;
-		--name)     VM_NAME="$2"; shift 2 ;;
-		--ram)      RAM_MB="$2"; shift 2 ;;
-		--vcpus)    VCPUS="$2"; shift 2 ;;
-		--direct)   DIRECT_MODE=1; shift ;;
-		--cleanup)  CLEANUP_ONLY=1; shift ;;
-		--dry-run)  DRY_RUN=1; shift ;;
-		-h|--help)  usage; exit 0 ;;
+		--rootfs)       ROOTFS_DIR="$2"; shift 2 ;;
+		--name)         VM_NAME="$2"; shift 2 ;;
+		--ram)          RAM_MB="$2"; shift 2 ;;
+		--vcpus)        VCPUS="$2"; shift 2 ;;
+		--no-autologin) AUTOLOGIN=0; shift ;;
+		--direct)       DIRECT_MODE=1; shift ;;
+		--cleanup)      CLEANUP_ONLY=1; shift ;;
+		--dry-run)      DRY_RUN=1; shift ;;
+		-h|--help)      usage; exit 0 ;;
 		-*)
 			echo "Unknown option: $1" >&2
 			usage >&2
@@ -181,6 +184,28 @@ if [[ ${DRY_RUN} -eq 0 ]]; then
 		${SUDO} mount -t overlay overlay \
 			-o "lowerdir=${ROOTFS_DIR},upperdir=${WORK_BASE}/upper,workdir=${WORK_BASE}/work" \
 			"${MERGED_DIR}"
+
+		# Emulate LiveCD first-boot Calculate setup inside the throwaway overlay
+		# (configures DISPLAYMANAGER, creates guest user, applies 3_ac_install_live)
+		if ${SUDO} test -x "${MERGED_DIR}/etc/init.d/calculate"; then
+			${SUDO} mkdir -p "${MERGED_DIR}/etc/runlevels/boot"
+			${SUDO} ln -sfn /etc/init.d/calculate "${MERGED_DIR}/etc/runlevels/boot/calculate"
+		fi
+		if [[ ${AUTOLOGIN} -eq 1 ]]; then
+			${SUDO} mkdir -p "${MERGED_DIR}/etc/calculate"
+			${SUDO} python3 - "${MERGED_DIR}/etc/calculate/calculate.env" <<'PY'
+import configparser, os, sys
+p = sys.argv[1]
+cfg = configparser.ConfigParser()
+if os.path.exists(p):
+    cfg.read(p)
+if not cfg.has_section("install"):
+    cfg.add_section("install")
+cfg.set("install", "cl_autologin", "guest")
+with open(p, "w") as f:
+    cfg.write(f)
+PY
+		fi
 		SHARE_DIR="${MERGED_DIR}"
 	fi
 fi

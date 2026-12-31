@@ -1,0 +1,1 @@
+# Calculate append=remove path=/usr/share/applications name=calculate-mail.desktop pkg(kde-apps/kmail)==&&pkg(mail-client/evolution)==&&pkg(mail-client/claws-mail)==&&pkg(mail-client/thunderbird)==

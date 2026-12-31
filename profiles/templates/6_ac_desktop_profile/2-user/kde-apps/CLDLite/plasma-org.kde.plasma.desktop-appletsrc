@@ -1,0 +1,5 @@
+# Calculate format=patch path=~/.config name=plasma-org.kde.plasma.desktop-appletsrc exists(~/.config/plasma-org.kde.plasma.desktop-appletsrc)!=&&pkg(kde-apps/kmail)==&&pkg(mail-client/evolution)==&&pkg(mail-client/claws-mail)==&&pkg(mail-client/thunderbird)==
+<reg>\n?\[Containments\]\[2\]\[Applets\]\[72\][\s\S]*?(?=\n\[Containments\]\[2\]\[Applets\]\[73\])</reg>
+<text></text>
+<reg>(AppletOrder=[^\n]*\b)72,</reg>
+<text>\1</text>
