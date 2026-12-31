@@ -192,19 +192,47 @@ if [[ ${DRY_RUN} -eq 0 ]]; then
 			${SUDO} ln -sfn /etc/init.d/calculate "${MERGED_DIR}/etc/runlevels/boot/calculate"
 		fi
 		if [[ ${AUTOLOGIN} -eq 1 ]]; then
-			${SUDO} mkdir -p "${MERGED_DIR}/etc/calculate"
-			${SUDO} python3 - "${MERGED_DIR}/etc/calculate/calculate.env" <<'PY'
-import configparser, os, sys
-p = sys.argv[1]
-cfg = configparser.ConfigParser()
-if os.path.exists(p):
-    cfg.read(p)
-if not cfg.has_section("install"):
-    cfg.add_section("install")
-cfg.set("install", "cl_autologin", "guest")
-with open(p, "w") as f:
-    cfg.write(f)
-PY
+			# VariableClAutologin ignores calculate.env when root_type != livecd,
+			# so add a one-shot boot service in the throwaway overlay that enables
+			# guest autologin right after /etc/init.d/calculate and before display-manager.
+			${SUDO} tee "${MERGED_DIR}/etc/init.d/cl-libvirt-autologin" >/dev/null <<'HOOK_EOF'
+#!/sbin/openrc-run
+depend() {
+	need localmount
+	after calculate
+	before display-manager
+}
+start() {
+	if [ -f /etc/lightdm/lightdm.conf ]; then
+		sed -i 's/^autologin-user=.*/autologin-user=guest/' /etc/lightdm/lightdm.conf
+	fi
+	if [ -f /etc/greetd/config.toml ] && ! grep -q '^\[initial_session\]' /etc/greetd/config.toml; then
+		local cmd=""
+		if [ -x /usr/bin/labwc ]; then
+			cmd="/usr/libexec/calculate/greetd-session wayland /usr/bin/labwc"
+		elif [ -x /usr/bin/openbox-session ]; then
+			cmd="/usr/libexec/calculate/greetd-session x11 /usr/bin/openbox-session"
+		fi
+		if [ -n "$cmd" ]; then
+			awk -v cmd="$cmd" '
+				/^\[default_session\]/ {
+					print "[initial_session]"
+					print "command = \"" cmd "\""
+					print "user = \"guest\""
+					print ""
+				}
+				{ print }
+			' /etc/greetd/config.toml > /etc/greetd/config.toml.tmp && \
+				mv /etc/greetd/config.toml.tmp /etc/greetd/config.toml
+		fi
+	fi
+	rc-update del cl-libvirt-autologin boot >/dev/null 2>&1 || true
+	return 0
+}
+HOOK_EOF
+			${SUDO} chmod 0755 "${MERGED_DIR}/etc/init.d/cl-libvirt-autologin"
+			${SUDO} mkdir -p "${MERGED_DIR}/etc/runlevels/boot"
+			${SUDO} ln -sfn /etc/init.d/cl-libvirt-autologin "${MERGED_DIR}/etc/runlevels/boot/cl-libvirt-autologin"
 		fi
 		SHARE_DIR="${MERGED_DIR}"
 	fi
