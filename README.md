@@ -114,16 +114,20 @@ By default, `test_libvirt_boot.sh` mounts the builder rootfs read-only beneath a
 
 ## Downloads
 
-Latest prebuilt ISO images are published on Cloudflare R2:
+Latest prebuilt ISO images are published on Cloudflare R2 under permanent URLs:
 
 - **Download page:** https://pub-945d12ad1f2c4dea9df6822d9bde7809.r2.dev/index.html
+- **CLDLite (Plasma 6):** https://pub-945d12ad1f2c4dea9df6822d9bde7809.r2.dev/cldlite-latest-x86_64.iso
+- **CLDO (OpenBox / X11):** https://pub-945d12ad1f2c4dea9df6822d9bde7809.r2.dev/cldo-latest-x86_64.iso
+- **CLDLWC (Labwc / Wayland):** https://pub-945d12ad1f2c4dea9df6822d9bde7809.r2.dev/cldlwc-latest-x86_64.iso
+- **SHA256 checksums:** https://pub-945d12ad1f2c4dea9df6822d9bde7809.r2.dev/SHA256SUMS
 
 ## Publishing ISOs (`publish_iso.sh`)
 
 ISO publishing is kept completely separate from `cld_custom_build.sh`. `publish_iso.sh` handles two targets:
 
-- **Cloudflare R2** (via `rclone`): uploads **only the latest** ISO (+ `.DIGESTS`, `.list`, `SHA256SUMS`, and a generated `index.html`) for each profile (`cldlite`, `cldo`, `cldlwc`) using `--delete-before` to stay within the 10 GB free storage tier.
-- **Synology NAS** (optional, via `rsync`): archives ISOs to either a local SMB/NFS mount or an SSH target and keeps the newest `NAS_KEEP` copies (default: `4`) per profile, pruning older images and their sidecar files.
+- **Cloudflare R2** (via `rclone`): uploads **only the latest** ISO per profile under stable `<profile>-latest-x86_64.iso` names (+ `.DIGESTS`, `.list`, `SHA256SUMS`, and `index.html` showing the actual build date) using `--delete-before` to stay within the 10 GB free storage tier.
+- **Synology NAS** (optional, via `rsync`): archives **dated** ISOs (`<profile>-<YYYYMMDD>-x86_64.iso` + sidecars) to either a local SMB/NFS mount or an SSH target and keeps the newest `NAS_KEEP` copies (default: `4`) per profile, pruning older images automatically.
 
 ```bash
 # 1. Configure rclone remote named "r2" (S3 -> Cloudflare R2)

@@ -4,10 +4,12 @@ set -euo pipefail
 ##
 # Standalone ISO publisher for RodionCL (completely separate from cld_custom_build.sh).
 #
-# - Cloudflare R2: keeps ONLY the latest ISO (+ sidecar digests/lists, SHA256SUMS, index.html)
-#   for each profile to stay comfortably within the 10 GB R2 free storage tier.
-# - Synology NAS (optional): archives ISOs (+ sidecars) and retains the latest N copies
-#   (default: 4) per profile, supporting both local SMB/NFS mounts and SSH rsync targets.
+# - Cloudflare R2: publishes ONLY the newest ISO per profile using stable "-latest-"
+#   filenames (<profile>-latest-x86_64.iso, .DIGESTS, .list, SHA256SUMS, index.html)
+#   so public download URLs never change and storage stays under the 10 GB free tier.
+# - Synology NAS (optional): archives dated ISOs (<profile>-<YYYYMMDD>-x86_64.iso +
+#   sidecars) and retains the latest N copies (default: 4) per profile, supporting
+#   both local SMB/NFS mounts and SSH rsync targets.
 #
 # Configuration is loaded from ~/.config/rodioncl-publish.env (if present) or env vars.
 ##
@@ -47,7 +49,7 @@ Options:
   --nas-only            Archive only to Synology NAS (skip R2)
   --dir DIR             Directory containing built ISOs (default: ${IMAGE_DIR})
   --profiles "LIST"     Space-separated profile prefixes (default: "${PROFILES}")
-  --keep N              Number of latest ISOs per profile to keep on NAS (default: ${NAS_KEEP})
+  --keep N              Number of latest dated ISOs per profile to keep on NAS (default: ${NAS_KEEP})
   --no-index            Do not generate index.html for R2
   --no-sha256           Do not generate combined SHA256SUMS for R2
   --dry-run             Show what would be uploaded/deleted without making changes
@@ -63,7 +65,7 @@ Environment / config variables:
   R2_BUCKET             Cloudflare R2 bucket name (default: rodioncl)
   R2_PUBLIC_URL         Public R2 URL for index.html links
   NAS_DEST              NAS destination: /mnt/nas/RodionCL or user@nas:/volume1/iso/RodionCL
-  NAS_KEEP              Copies per profile to keep on NAS (default: 4)
+  NAS_KEEP              Dated copies per profile to keep on NAS (default: 4)
   NAS_SSH_PORT          SSH port when NAS_DEST uses user@host:/path (default: 22)
 EOF
 }
@@ -98,12 +100,12 @@ if ! [[ "${NAS_KEEP}" =~ ^[1-9][0-9]*$ ]]; then
 	exit 1
 fi
 
-# Find latest ISO for each configured profile
+# Find latest dated ISO for each configured profile (ignore any local *-latest-* files)
 declare -A LATEST_ISO=()
 FOUND_ANY=0
 
 for prof in ${PROFILES}; do
-	latest=$(find "${IMAGE_DIR}" -maxdepth 1 -type f -name "${prof}-*-x86_64.iso" 2>/dev/null \
+	latest=$(find "${IMAGE_DIR}" -maxdepth 1 -type f -name "${prof}-*-x86_64.iso" ! -name "${prof}-latest-x86_64.iso" 2>/dev/null \
 		| sort -V \
 		| tail -n 1 || true)
 	if [[ -n "${latest}" ]]; then
@@ -133,6 +135,18 @@ collect_sidecars() {
 	shopt -u nullglob
 }
 
+# Extract YYYY-MM-DD build date from <prof>-YYYYMMDD-x86_64.iso
+extract_build_date() {
+	local iso_name="$1"
+	local d
+	d=$(printf '%s\n' "${iso_name}" | grep -oE '[0-9]{8}' | head -n 1 || true)
+	if [[ ${#d} -eq 8 ]]; then
+		printf '%s-%s-%s' "${d:0:4}" "${d:4:2}" "${d:6:2}"
+	else
+		date -u '+%Y-%m-%d'
+	fi
+}
+
 human_size() {
 	local bytes="$1"
 	awk -v b="${bytes}" 'BEGIN {
@@ -153,7 +167,7 @@ profile_desc() {
 }
 
 ##
-# 1. Publish latest builds to Cloudflare R2
+# 1. Publish latest builds to Cloudflare R2 under stable "<profile>-latest-x86_64.iso" names
 ##
 publish_r2() {
 	if ! command -v rclone >/dev/null 2>&1; then
@@ -170,25 +184,51 @@ publish_r2() {
 	for prof in ${PROFILES}; do
 		local iso="${LATEST_ISO[${prof}]:-}"
 		[[ -z "${iso}" ]] && continue
-		while IFS= read -r f; do
-			ln -s "${f}" "${STAGE_DIR}/$(basename "${f}")"
-			local sz
-			sz=$(stat -c '%s' "${f}")
-			total_bytes=$((total_bytes + sz))
-		done < <(collect_sidecars "${iso}")
+		local iso_name latest_iso_name base_no_ext latest_base
+		iso_name=$(basename "${iso}")
+		latest_iso_name="${prof}-latest-x86_64.iso"
+		base_no_ext="${iso%.iso}"
+		latest_base="${prof}-latest-x86_64"
+
+		# Symlink the ISO itself under its stable -latest- filename
+		ln -s "${iso}" "${STAGE_DIR}/${latest_iso_name}"
+		total_bytes=$((total_bytes + $(stat -c '%s' "${iso}")))
+
+		# Stage sidecars under matching -latest- names (rewriting ISO filename inside text digests)
+		shopt -s nullglob
+		local side
+		for side in "${iso}".*; do
+			[[ -f "${side}" ]] || continue
+			local ext="${side#"${iso}"}"
+			local dst="${STAGE_DIR}/${latest_iso_name}${ext}"
+			case "${ext}" in
+				.DIGESTS|.sha256|.sha256sum|.md5|.sha1|.sha512)
+					sed "s|${iso_name}|${latest_iso_name}|g" "${side}" > "${dst}"
+					;;
+				*)
+					ln -s "${side}" "${dst}"
+					;;
+			esac
+			total_bytes=$((total_bytes + $(stat -c '%s' "${dst}")))
+		done
+		if [[ -f "${base_no_ext}.list" ]]; then
+			ln -s "${base_no_ext}.list" "${STAGE_DIR}/${latest_base}.list"
+			total_bytes=$((total_bytes + $(stat -c '%s' "${base_no_ext}.list")))
+		fi
+		shopt -u nullglob
 
 		if [[ ${MAKE_SHA256} -eq 1 ]]; then
-			local iso_name
-			iso_name=$(basename "${iso}")
 			if [[ -f "${iso}.sha256" ]]; then
-				sha_lines+=("$(head -n 1 "${iso}.sha256")")
+				local sum
+				sum=$(awk '{print $1; exit}' "${iso}.sha256")
+				sha_lines+=("${sum}  ${latest_iso_name}")
 			elif [[ ${DRY_RUN} -eq 1 ]]; then
-				sha_lines+=("(dry-run)  ${iso_name}")
+				sha_lines+=("(dry-run)  ${latest_iso_name}")
 			else
-				echo "Calculating SHA256 for ${iso_name}..."
+				echo "Calculating SHA256 for ${iso_name} (-> ${latest_iso_name})..."
 				local sum
 				sum=$(sha256sum "${iso}" | awk '{print $1}')
-				sha_lines+=("${sum}  ${iso_name}")
+				sha_lines+=("${sum}  ${latest_iso_name}")
 			fi
 		fi
 	done
@@ -215,36 +255,38 @@ publish_r2() {
   .meta { color: #9399b2; font-size: 0.9rem; margin-bottom: 1.5rem; }
   .card { background: #1e1e2e; border: 1px solid #313244; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
   .card h2 { margin: 0 0 0.35rem 0; font-size: 1.1rem; color: #89b4fa; }
+  .build-info { color: #a6adc8; font-size: 0.88rem; margin-bottom: 0.5rem; }
   .links { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.6rem; align-items: center; }
   a.btn { display: inline-block; background: #3b5998; color: #fff; text-decoration: none; padding: 0.45rem 0.9rem; border-radius: 6px; font-weight: 600; }
   a.btn:hover { background: #4964bc; }
   a.sub { color: #a6adc8; text-decoration: none; font-size: 0.9rem; border: 1px solid #313244; padding: 0.35rem 0.7rem; border-radius: 6px; }
   a.sub:hover { color: #fff; border-color: #4964bc; }
-  .size { color: #a6adc8; font-size: 0.9rem; }
   footer { margin-top: 2rem; color: #9399b2; font-size: 0.85rem; }
   footer a { color: #89b4fa; }
 </style>
 </head>
 <body>
 <h1>RodionCL — Calculate Linux ISO Builds</h1>
-<div class="meta">Latest images only · Updated: ${updated_utc} · <a href="https://github.com/RodionD/RodionCL" style="color:#89b4fa">GitHub Repository</a></div>
+<div class="meta">Permanent latest links · Updated: ${updated_utc} · <a href="https://github.com/RodionD/RodionCL" style="color:#89b4fa">GitHub Repository</a></div>
 HTML_HEAD
 			for prof in ${PROFILES}; do
 				local iso="${LATEST_ISO[${prof}]:-}"
 				[[ -z "${iso}" ]] && continue
-				local iso_name sz_h desc base_no_ext
+				local iso_name latest_iso_name latest_base sz_h desc bdate
 				iso_name=$(basename "${iso}")
+				latest_iso_name="${prof}-latest-x86_64.iso"
+				latest_base="${prof}-latest-x86_64"
 				sz_h=$(human_size "$(stat -c '%s' "${iso}")")
 				desc=$(profile_desc "${prof}")
-				base_no_ext="${iso%.iso}"
+				bdate=$(extract_build_date "${iso_name}")
 				echo "<div class=\"card\">"
 				echo "  <h2>${desc}</h2>"
+				echo "  <div class=\"build-info\">Release: <code>${bdate}</code> (${iso_name}) · Size: ${sz_h}</div>"
 				echo "  <div class=\"links\">"
-				echo "    <a class=\"btn\" href=\"${iso_name}\">Download ${iso_name}</a>"
-				echo "    <span class=\"size\">${sz_h}</span>"
+				echo "    <a class=\"btn\" href=\"${latest_iso_name}\">Download ${latest_iso_name}</a>"
 				shopt -s nullglob
 				local side
-				for side in "${iso}".* "${base_no_ext}.list"; do
+				for side in "${STAGE_DIR}/${latest_iso_name}".* "${STAGE_DIR}/${latest_base}.list"; do
 					if [[ -f "${side}" ]]; then
 						local sname
 						sname=$(basename "${side}")
@@ -284,7 +326,7 @@ HTML_HEAD
 }
 
 ##
-# 2. Archive to Synology NAS and retain latest NAS_KEEP copies per profile
+# 2. Archive dated builds to Synology NAS and retain latest NAS_KEEP copies per profile
 ##
 publish_nas() {
 	if [[ -z "${NAS_DEST}" ]]; then
@@ -298,7 +340,7 @@ publish_nas() {
 	fi
 
 	echo ""
-	echo "=== Archiving latest builds to NAS (${NAS_DEST}, keep ${NAS_KEEP}/profile) ==="
+	echo "=== Archiving dated builds to NAS (${NAS_DEST}, keep ${NAS_KEEP}/profile) ==="
 
 	local files_to_copy=()
 	for prof in ${PROFILES}; do
@@ -325,12 +367,12 @@ publish_nas() {
 		fi
 		rsync "${rsync_args[@]}" "${files_to_copy[@]}" "${NAS_DEST%/}/"
 
-		echo "Pruning old NAS builds (keeping newest ${NAS_KEEP} per profile)..."
+		echo "Pruning old dated NAS builds (keeping newest ${NAS_KEEP} per profile)..."
 		ssh -p "${NAS_SSH_PORT}" "${ssh_target}" \
 			"REMOTE_DIR=$(printf '%q' "${remote_dir}") PROFILES=$(printf '%q' "${PROFILES}") KEEP=$(printf '%q' "${NAS_KEEP}") DRY_RUN=$(printf '%q' "${DRY_RUN}") sh -s" <<'REMOTE_PRUNE'
 set -eu
 for prof in $PROFILES; do
-	list=$(ls -1 "${REMOTE_DIR}/${prof}"-*-x86_64.iso 2>/dev/null | sort -V || true)
+	list=$(ls -1 "${REMOTE_DIR}/${prof}"-*-x86_64.iso 2>/dev/null | grep -v -- "-latest-x86_64\.iso$" | sort -V || true)
 	[ -z "$list" ] && continue
 	total=$(printf '%s\n' "$list" | wc -l)
 	if [ "$total" -gt "$KEEP" ]; then
@@ -356,10 +398,10 @@ REMOTE_PRUNE
 		fi
 		rsync "${rsync_args[@]}" "${files_to_copy[@]}" "${NAS_DEST%/}/"
 
-		echo "Pruning old NAS builds (keeping newest ${NAS_KEEP} per profile)..."
+		echo "Pruning old dated NAS builds (keeping newest ${NAS_KEEP} per profile)..."
 		for prof in ${PROFILES}; do
 			local list total del_count
-			list=$(find "${NAS_DEST}" -maxdepth 1 -type f -name "${prof}-*-x86_64.iso" 2>/dev/null | sort -V || true)
+			list=$(find "${NAS_DEST}" -maxdepth 1 -type f -name "${prof}-*-x86_64.iso" ! -name "${prof}-latest-x86_64.iso" 2>/dev/null | sort -V || true)
 			[[ -z "${list}" ]] && continue
 			total=$(printf '%s\n' "${list}" | wc -l)
 			if [[ ${total} -gt ${NAS_KEEP} ]]; then
