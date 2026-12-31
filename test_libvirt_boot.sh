@@ -191,9 +191,13 @@ if [[ ${DRY_RUN} -eq 0 ]]; then
 			${SUDO} mkdir -p "${MERGED_DIR}/etc/runlevels/boot"
 			${SUDO} ln -sfn /etc/init.d/calculate "${MERGED_DIR}/etc/runlevels/boot/calculate"
 		fi
-		# Emulate LiveCD network + optional guest autologin right after /etc/init.d/calculate:
-		# on virtiofs root, os_root_type is "hdd" rather than "livecd", so /etc/init.d/calculate
-		# skips --network on and VariableClAutologin leaves autologin empty.
+		# Pre-enable NetworkManager in default runlevel BEFORE OpenRC boots (on virtiofs
+		# root, os_root_type != livecd so /etc/init.d/calculate skips --network on).
+		if ${SUDO} test -x "${MERGED_DIR}/etc/init.d/NetworkManager"; then
+			${SUDO} mkdir -p "${MERGED_DIR}/etc/runlevels/default"
+			${SUDO} ln -sfn /etc/init.d/NetworkManager "${MERGED_DIR}/etc/runlevels/default/NetworkManager"
+		fi
+		# Emulate LiveCD guest autologin right after /etc/init.d/calculate:
 		${SUDO} sh -c "printf '#!/sbin/openrc-run\nAUTOLOGIN=%s\n' '${AUTOLOGIN}' > '${MERGED_DIR}/etc/init.d/cl-libvirt-live-init'"
 		${SUDO} tee -a "${MERGED_DIR}/etc/init.d/cl-libvirt-live-init" >/dev/null <<'HOOK_EOF'
 depend() {

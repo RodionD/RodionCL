@@ -30,6 +30,7 @@
         "on-click": "pavucontrol"
     },
     "network": {
+        "ignored-interfaces": ["lo"],
         "format-wifi": "WiFi {essid}",
         "format-ethernet": "LAN",
         "format-disconnected": "Offline",
