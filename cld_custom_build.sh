@@ -4,7 +4,7 @@ set -euo pipefail
 ##
 # Set variables
 ##
-CALC_URL="${CALC_URL:-https://mirror.yandex.ru/calculate/release/}"
+CALC_URL="${CALC_URL:-https://ftp.acc.umu.se/mirror/calculate-linux.org/release/}"
 CALC_URL="${CALC_URL%/}/"
 GIT_URL="${GIT_URL:-https://github.com/RodionD/RodionCL}"
 IMAGE_DIR="${IMAGE_DIR:-/var/calculate/linux}"
