@@ -191,11 +191,10 @@ if [[ ${DRY_RUN} -eq 0 ]]; then
 			${SUDO} mkdir -p "${MERGED_DIR}/etc/runlevels/boot"
 			${SUDO} ln -sfn /etc/init.d/calculate "${MERGED_DIR}/etc/runlevels/boot/calculate"
 		fi
-		if [[ ${AUTOLOGIN} -eq 1 ]]; then
-			# VariableClAutologin ignores calculate.env when root_type != livecd,
-			# so add a one-shot boot service in the throwaway overlay that enables
-			# guest autologin right after /etc/init.d/calculate and before display-manager.
-			${SUDO} tee "${MERGED_DIR}/etc/init.d/cl-libvirt-autologin" >/dev/null <<'HOOK_EOF'
+		# Emulate LiveCD network + optional guest autologin right after /etc/init.d/calculate:
+		# on virtiofs root, os_root_type is "hdd" rather than "livecd", so /etc/init.d/calculate
+		# skips --network on and VariableClAutologin leaves autologin empty.
+		${SUDO} tee "${MERGED_DIR}/etc/init.d/cl-libvirt-live-init" >/dev/null <<HOOK_EOF
 #!/sbin/openrc-run
 depend() {
 	need localmount
@@ -203,37 +202,41 @@ depend() {
 	before display-manager
 }
 start() {
-	if [ -f /etc/lightdm/lightdm.conf ]; then
-		sed -i 's/^autologin-user=.*/autologin-user=guest/' /etc/lightdm/lightdm.conf
+	if [ -x /etc/init.d/NetworkManager ] && [ ! -e /etc/runlevels/default/NetworkManager ]; then
+		ln -sfn /etc/init.d/NetworkManager /etc/runlevels/default/NetworkManager
 	fi
-	if [ -f /etc/greetd/config.toml ] && ! grep -q '^\[initial_session\]' /etc/greetd/config.toml; then
-		local cmd=""
-		if [ -x /usr/bin/labwc ]; then
-			cmd="/usr/libexec/calculate/greetd-session wayland /usr/bin/labwc"
-		elif [ -x /usr/bin/openbox-session ]; then
-			cmd="/usr/libexec/calculate/greetd-session x11 /usr/bin/openbox-session"
+	if [ "${AUTOLOGIN}" = "1" ]; then
+		if [ -f /etc/lightdm/lightdm.conf ]; then
+			sed -i 's/^autologin-user=.*/autologin-user=guest/' /etc/lightdm/lightdm.conf
 		fi
-		if [ -n "$cmd" ]; then
-			awk -v cmd="$cmd" '
-				/^\[default_session\]/ {
-					print "[initial_session]"
-					print "command = \"" cmd "\""
-					print "user = \"guest\""
-					print ""
-				}
-				{ print }
-			' /etc/greetd/config.toml > /etc/greetd/config.toml.tmp && \
-				mv /etc/greetd/config.toml.tmp /etc/greetd/config.toml
+		if [ -f /etc/greetd/config.toml ] && ! grep -q '^\[initial_session\]' /etc/greetd/config.toml; then
+			local cmd=""
+			if [ -x /usr/bin/labwc ]; then
+				cmd="/usr/libexec/calculate/greetd-session wayland /usr/bin/labwc"
+			elif [ -x /usr/bin/openbox-session ]; then
+				cmd="/usr/libexec/calculate/greetd-session x11 /usr/bin/openbox-session"
+			fi
+			if [ -n "\$cmd" ]; then
+				awk -v cmd="\$cmd" '
+					/^\[default_session\]/ {
+						print "[initial_session]"
+						print "command = \"" cmd "\""
+						print "user = \"guest\""
+						print ""
+					}
+					{ print }
+				' /etc/greetd/config.toml > /etc/greetd/config.toml.tmp && \
+					mv /etc/greetd/config.toml.tmp /etc/greetd/config.toml
+			fi
 		fi
 	fi
-	rc-update del cl-libvirt-autologin boot >/dev/null 2>&1 || true
+	rc-update del cl-libvirt-live-init boot >/dev/null 2>&1 || true
 	return 0
 }
 HOOK_EOF
-			${SUDO} chmod 0755 "${MERGED_DIR}/etc/init.d/cl-libvirt-autologin"
-			${SUDO} mkdir -p "${MERGED_DIR}/etc/runlevels/boot"
-			${SUDO} ln -sfn /etc/init.d/cl-libvirt-autologin "${MERGED_DIR}/etc/runlevels/boot/cl-libvirt-autologin"
-		fi
+		${SUDO} chmod 0755 "${MERGED_DIR}/etc/init.d/cl-libvirt-live-init"
+		${SUDO} mkdir -p "${MERGED_DIR}/etc/runlevels/boot"
+		${SUDO} ln -sfn /etc/init.d/cl-libvirt-live-init "${MERGED_DIR}/etc/runlevels/boot/cl-libvirt-live-init"
 		SHARE_DIR="${MERGED_DIR}"
 	fi
 fi
