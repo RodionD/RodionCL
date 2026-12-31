@@ -112,12 +112,42 @@ By default, `test_libvirt_boot.sh` mounts the builder rootfs read-only beneath a
 | Bottom launcher dock (`labwc-dock`) | Hover mouse at bottom center edge (auto-hides on leave) |
 | Switch workspaces | `Win+1..4` or `Ctrl+Alt+Left/Right` |
 
+## Downloads
+
+Latest prebuilt ISO images are published on Cloudflare R2:
+
+- **Download page:** https://pub-945d12ad1f2c4dea9df6822d9bde7809.r2.dev/index.html
+
+## Publishing ISOs (`publish_iso.sh`)
+
+ISO publishing is kept completely separate from `cld_custom_build.sh`. `publish_iso.sh` handles two targets:
+
+- **Cloudflare R2** (via `rclone`): uploads **only the latest** ISO (+ `.DIGESTS`, `.list`, `SHA256SUMS`, and a generated `index.html`) for each profile (`cldlite`, `cldo`, `cldlwc`) using `--delete-before` to stay within the 10 GB free storage tier.
+- **Synology NAS** (optional, via `rsync`): archives ISOs to either a local SMB/NFS mount or an SSH target and keeps the newest `NAS_KEEP` copies (default: `4`) per profile, pruning older images and their sidecar files.
+
+```bash
+# 1. Configure rclone remote named "r2" (S3 -> Cloudflare R2)
+rclone config
+
+# 2. Create local config (outside git)
+cp publish_iso.env.example ~/.config/rodioncl-publish.env
+chmod 600 ~/.config/rodioncl-publish.env
+
+# 3. Preview what will be uploaded/pruned
+./publish_iso.sh --dry-run
+
+# 4. Publish to both R2 and NAS (or use --r2-only / --nas-only)
+./publish_iso.sh
+```
+
 ## Repository Structure
 
 ```text
 .
 ├── cld_custom_build.sh        # Automated cl-builder ISO build script
 ├── test_libvirt_boot.sh       # Direct virtiofs+overlayfs libvirt VM test runner
+├── publish_iso.sh             # Standalone R2 (latest) & NAS (keep N) publisher
+├── publish_iso.env.example    # Example config for publish_iso.sh
 ├── metadata/                  # Portage overlay metadata (layout.conf)
 ├── media-gfx/krita-bin/       # Krita 6 AppImage binary ebuild
 ├── x11-misc/                  # Auxiliary X11 ebuilds for CLDO

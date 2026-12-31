@@ -112,12 +112,42 @@
 | Нижняя панель запуска (`labwc-dock`) | Навести курсор к нижнему краю по центру (автоскрытие при уводе) |
 | Переключение рабочих столов | `Win+1..4` или `Ctrl+Alt+Left/Right` |
 
+## Скачивание готовых ISO
+
+Самые свежие сборки публикуются в Cloudflare R2:
+
+- **Страница загрузки:** https://pub-945d12ad1f2c4dea9df6822d9bde7809.r2.dev/index.html
+
+## Публикация ISO (`publish_iso.sh`)
+
+Публикация образов вынесена в отдельный скрипт, не связанный с `cld_custom_build.sh`. Скрипт `publish_iso.sh` поддерживает два назначения:
+
+- **Cloudflare R2** (через `rclone`): заливает **только самую свежую** копию каждого профиля (`cldlite`, `cldo`, `cldlwc`) вместе с `.DIGESTS`, `.list`, общим `SHA256SUMS` и сгенерированным `index.html`, удаляя прошлую версию перед заливкой (`--delete-before`), чтобы не выходить за бесплатные 10 ГБ.
+- **Synology NAS** (опционально, через `rsync`): копирует свежие образы на локальную точку монтирования SMB/NFS или по SSH и хранит последние `NAS_KEEP` копий (по умолчанию `4`) для каждого профиля, автоматически удаляя более старые образы вместе с их сопутствующими файлами.
+
+```bash
+# 1. Один раз настроить remote "r2" в rclone (S3 -> Cloudflare R2)
+rclone config
+
+# 2. Создать локальный конфиг (вне git)
+cp publish_iso.env.example ~/.config/rodioncl-publish.env
+chmod 600 ~/.config/rodioncl-publish.env
+
+# 3. Проверить план заливки и очистки без реальных изменений
+./publish_iso.sh --dry-run
+
+# 4. Залить в R2 и на NAS (или отдельно --r2-only / --nas-only)
+./publish_iso.sh
+```
+
 ## Структура репозитория
 
 ```text
 .
 ├── cld_custom_build.sh        # Скрипт автоматической сборки ISO через cl-builder
 ├── test_libvirt_boot.sh       # Тестовый запуск rootfs в libvirt (virtiofs + overlayfs)
+├── publish_iso.sh             # Отдельный скрипт публикации в R2 (свежие) и на NAS (хранит N копий)
+├── publish_iso.env.example    # Пример конфигурации для publish_iso.sh
 ├── metadata/                  # Метаданные Portage-оверлея (layout.conf)
 ├── media-gfx/krita-bin/       # Бинарный ебилд Krita 6 из AppImage
 ├── x11-misc/                  # Дополнительные X11-ебилды для CLDO
