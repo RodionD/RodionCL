@@ -5,11 +5,11 @@ set -euo pipefail
 # Standalone ISO publisher for RodionCL (completely separate from cld_custom_build.sh).
 #
 # - Cloudflare R2: publishes ONLY the newest ISO per profile using stable "-latest-"
-#   filenames (<profile>-latest-x86_64.iso, .DIGESTS, .list, SHA256SUMS, index.html)
+#   filenames (<profile>-latest-x86_64.iso, .iso.sha256, .list, SHA256SUMS, index.html)
 #   so public download URLs never change and storage stays under the 10 GB free tier.
 # - Synology NAS (optional): archives dated ISOs (<profile>-<YYYYMMDD>-x86_64.iso +
-#   sidecars) and retains the latest N copies (default: 4) per profile, supporting
-#   both local SMB/NFS mounts and SSH rsync targets.
+#   .iso.sha256 + .list) and retains the latest N copies (default: 4) per profile,
+#   supporting both local SMB/NFS mounts and SSH rsync targets.
 #
 # Configuration is loaded from ~/.config/rodioncl-publish.env (if present) or env vars.
 ##
@@ -51,7 +51,7 @@ Options:
   --profiles "LIST"     Space-separated profile prefixes (default: "${PROFILES}")
   --keep N              Number of latest dated ISOs per profile to keep on NAS (default: ${NAS_KEEP})
   --no-index            Do not generate index.html for R2
-  --no-sha256           Do not generate combined SHA256SUMS for R2
+  --no-sha256           Do not compute SHA256 checksums (.iso.sha256 / SHA256SUMS)
   --dry-run             Show what would be uploaded/deleted without making changes
   -h, --help            Show this help
 
@@ -100,8 +100,12 @@ if ! [[ "${NAS_KEEP}" =~ ^[1-9][0-9]*$ ]]; then
 	exit 1
 fi
 
+WORK_TMP=$(mktemp -d /tmp/rodioncl-publish.XXXXXX)
+trap 'rm -rf "${WORK_TMP}"' EXIT
+
 # Find latest dated ISO for each configured profile (ignore any local *-latest-* files)
 declare -A LATEST_ISO=()
+declare -A ISO_SHA256=()
 FOUND_ANY=0
 
 for prof in ${PROFILES}; do
@@ -122,7 +126,23 @@ if [[ ${FOUND_ANY} -eq 0 ]]; then
 	exit 1
 fi
 
-# Collect an ISO and all its sidecar files (.iso.*, .list)
+# Compute SHA256 once per ISO (reused for both R2 and NAS, without needing write access to IMAGE_DIR)
+if [[ ${MAKE_SHA256} -eq 1 ]]; then
+	for prof in ${PROFILES}; do
+		iso="${LATEST_ISO[${prof}]:-}"
+		[[ -z "${iso}" ]] && continue
+		if [[ -f "${iso}.sha256" ]]; then
+			ISO_SHA256["${prof}"]=$(awk '{print $1; exit}' "${iso}.sha256")
+		elif [[ ${DRY_RUN} -eq 1 ]]; then
+			ISO_SHA256["${prof}"]="(dry-run)"
+		else
+			echo "Calculating SHA256 for $(basename "${iso}")..."
+			ISO_SHA256["${prof}"]=$(sha256sum "${iso}" | awk '{print $1}')
+		fi
+	done
+fi
+
+# Collect an ISO and all its existing sidecar files (.iso.*, .list)
 collect_sidecars() {
 	local iso_path="$1"
 	local base_no_ext="${iso_path%.iso}"
@@ -175,8 +195,8 @@ publish_r2() {
 		exit 1
 	fi
 
-	STAGE_DIR=$(mktemp -d /tmp/rodioncl-r2-stage.XXXXXX)
-	trap 'rm -rf "${STAGE_DIR}"' EXIT
+	local stage_dir="${WORK_TMP}/r2"
+	mkdir -p "${stage_dir}"
 
 	local total_bytes=0
 	local sha_lines=()
@@ -191,16 +211,16 @@ publish_r2() {
 		latest_base="${prof}-latest-x86_64"
 
 		# Symlink the ISO itself under its stable -latest- filename
-		ln -s "${iso}" "${STAGE_DIR}/${latest_iso_name}"
+		ln -s "${iso}" "${stage_dir}/${latest_iso_name}"
 		total_bytes=$((total_bytes + $(stat -c '%s' "${iso}")))
 
-		# Stage sidecars under matching -latest- names (rewriting ISO filename inside text digests)
+		# Stage existing sidecars under matching -latest- names
 		shopt -s nullglob
 		local side
 		for side in "${iso}".*; do
 			[[ -f "${side}" ]] || continue
 			local ext="${side#"${iso}"}"
-			local dst="${STAGE_DIR}/${latest_iso_name}${ext}"
+			local dst="${stage_dir}/${latest_iso_name}${ext}"
 			case "${ext}" in
 				.DIGESTS|.sha256|.sha256sum|.md5|.sha1|.sha512)
 					sed "s|${iso_name}|${latest_iso_name}|g" "${side}" > "${dst}"
@@ -212,29 +232,20 @@ publish_r2() {
 			total_bytes=$((total_bytes + $(stat -c '%s' "${dst}")))
 		done
 		if [[ -f "${base_no_ext}.list" ]]; then
-			ln -s "${base_no_ext}.list" "${STAGE_DIR}/${latest_base}.list"
+			ln -s "${base_no_ext}.list" "${stage_dir}/${latest_base}.list"
 			total_bytes=$((total_bytes + $(stat -c '%s' "${base_no_ext}.list")))
 		fi
 		shopt -u nullglob
 
-		if [[ ${MAKE_SHA256} -eq 1 ]]; then
-			if [[ -f "${iso}.sha256" ]]; then
-				local sum
-				sum=$(awk '{print $1; exit}' "${iso}.sha256")
-				sha_lines+=("${sum}  ${latest_iso_name}")
-			elif [[ ${DRY_RUN} -eq 1 ]]; then
-				sha_lines+=("(dry-run)  ${latest_iso_name}")
-			else
-				echo "Calculating SHA256 for ${iso_name} (-> ${latest_iso_name})..."
-				local sum
-				sum=$(sha256sum "${iso}" | awk '{print $1}')
-				sha_lines+=("${sum}  ${latest_iso_name}")
-			fi
+		if [[ ${MAKE_SHA256} -eq 1 && -n "${ISO_SHA256[${prof}]:-}" ]]; then
+			local sum="${ISO_SHA256[${prof}]}"
+			printf '%s  %s\n' "${sum}" "${latest_iso_name}" > "${stage_dir}/${latest_iso_name}.sha256"
+			sha_lines+=("${sum}  ${latest_iso_name}")
 		fi
 	done
 
 	if [[ ${MAKE_SHA256} -eq 1 && ${#sha_lines[@]} -gt 0 ]]; then
-		printf '%s\n' "${sha_lines[@]}" > "${STAGE_DIR}/SHA256SUMS"
+		printf '%s\n' "${sha_lines[@]}" > "${stage_dir}/SHA256SUMS"
 	fi
 
 	if [[ ${MAKE_INDEX} -eq 1 ]]; then
@@ -286,7 +297,7 @@ HTML_HEAD
 				echo "    <a class=\"btn\" href=\"${latest_iso_name}\">Download ${latest_iso_name}</a>"
 				shopt -s nullglob
 				local side
-				for side in "${STAGE_DIR}/${latest_iso_name}".* "${STAGE_DIR}/${latest_base}.list"; do
+				for side in "${stage_dir}/${latest_iso_name}".* "${stage_dir}/${latest_base}.list"; do
 					if [[ -f "${side}" ]]; then
 						local sname
 						sname=$(basename "${side}")
@@ -297,12 +308,12 @@ HTML_HEAD
 				echo "  </div>"
 				echo "</div>"
 			done
-			if [[ ${MAKE_SHA256} -eq 1 && -f "${STAGE_DIR}/SHA256SUMS" ]]; then
+			if [[ ${MAKE_SHA256} -eq 1 && -f "${stage_dir}/SHA256SUMS" ]]; then
 				echo "<p>Verify downloads: <a href=\"SHA256SUMS\" style=\"color:#89b4fa\">SHA256SUMS</a> (<code>sha256sum -c --ignore-missing SHA256SUMS</code>)</p>"
 			fi
 			echo "<footer>Hosted on Cloudflare R2 · <a href=\"https://github.com/RodionD/RodionCL\">RodionD/RodionCL</a></footer>"
 			echo "</body></html>"
-		} > "${STAGE_DIR}/index.html"
+		} > "${stage_dir}/index.html"
 	fi
 
 	echo ""
@@ -321,7 +332,7 @@ HTML_HEAD
 		rclone_args+=(--dry-run)
 	fi
 
-	rclone "${rclone_args[@]}" "${STAGE_DIR}/" "${R2_REMOTE}:${R2_BUCKET}/"
+	rclone "${rclone_args[@]}" "${stage_dir}/" "${R2_REMOTE}:${R2_BUCKET}/"
 	echo "Public download page: ${R2_PUBLIC_URL}/index.html"
 }
 
@@ -342,13 +353,25 @@ publish_nas() {
 	echo ""
 	echo "=== Archiving dated builds to NAS (${NAS_DEST}, keep ${NAS_KEEP}/profile) ==="
 
+	local nas_stage="${WORK_TMP}/nas"
+	mkdir -p "${nas_stage}"
 	local files_to_copy=()
+
 	for prof in ${PROFILES}; do
 		local iso="${LATEST_ISO[${prof}]:-}"
 		[[ -z "${iso}" ]] && continue
 		while IFS= read -r f; do
 			files_to_copy+=("${f}")
 		done < <(collect_sidecars "${iso}")
+
+		# Generate dated .iso.sha256 in temp dir if not already present alongside the ISO
+		if [[ ${MAKE_SHA256} -eq 1 && ! -f "${iso}.sha256" && -n "${ISO_SHA256[${prof}]:-}" ]]; then
+			local iso_name
+			iso_name=$(basename "${iso}")
+			local sha_file="${nas_stage}/${iso_name}.sha256"
+			printf '%s  %s\n' "${ISO_SHA256[${prof}]}" "${iso_name}" > "${sha_file}"
+			files_to_copy+=("${sha_file}")
+		fi
 	done
 
 	local rsync_args=(-avh --progress --partial)
