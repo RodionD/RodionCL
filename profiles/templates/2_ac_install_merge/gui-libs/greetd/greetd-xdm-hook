@@ -9,13 +9,21 @@ export PATH="/usr/libexec/calculate:/usr/local/sbin:/usr/local/bin:/usr/sbin:/us
 [ -x /usr/share/calculate/xdm/xdm ] || exit 0
 
 export USER="$PAM_USER"
+LOG="/var/log/calculate/greetd-xdm-hook.log"
+mkdir -p /var/log/calculate 2>/dev/null || true
 
 case "$PAM_TYPE" in
 	open_session)
-		exec /usr/share/calculate/xdm/xdm --login
+		/usr/share/calculate/xdm/xdm --login >>"$LOG" 2>&1
+		rc=$?
+		echo "$(date '+%Y-%m-%d %H:%M:%S') open_session user=$PAM_USER rc=$rc" >>"$LOG" 2>/dev/null || true
+		exit $rc
 		;;
 	close_session)
-		exec /usr/share/calculate/xdm/xdm --logout
+		/usr/share/calculate/xdm/xdm --logout >>"$LOG" 2>&1
+		rc=$?
+		echo "$(date '+%Y-%m-%d %H:%M:%S') close_session user=$PAM_USER rc=$rc" >>"$LOG" 2>/dev/null || true
+		exit $rc
 		;;
 esac
 exit 0
