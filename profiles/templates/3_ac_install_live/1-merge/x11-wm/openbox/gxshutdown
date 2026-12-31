@@ -12,5 +12,5 @@ case $? in
     2) openbox --exit;;
     3) loginctl reboot;;
     4) loginctl poweroff;;
-    5) xlock;;
+    5) xscreensaver-command -lock;;
 esac

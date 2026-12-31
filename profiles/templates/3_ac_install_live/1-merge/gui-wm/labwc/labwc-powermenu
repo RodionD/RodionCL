@@ -1,0 +1,24 @@
+# Calculate path=/usr/local/bin chmod=0755
+#!/bin/sh
+# Wayland power/session menu using rofi
+
+choice=$(printf "Lock\nLogout\nSuspend\nReboot\nPoweroff\n" | \
+	rofi -dmenu -i -p "Session" -lines 5)
+
+case "$choice" in
+	Lock)
+		swaylock -f -c 1e1e2e
+		;;
+	Logout)
+		wayland-logout 2>/dev/null || labwc --exit
+		;;
+	Suspend)
+		loginctl suspend
+		;;
+	Reboot)
+		loginctl reboot
+		;;
+	Poweroff)
+		loginctl poweroff
+		;;
+esac

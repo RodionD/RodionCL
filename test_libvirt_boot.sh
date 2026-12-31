@@ -103,26 +103,32 @@ detect_rootfs() {
 		return
 	fi
 
-	# Try cl-builder-update --id list first
-	if command -v cl-builder-update >/dev/null 2>&1; then
-		local detected
-		detected=$(${SUDO} cl-builder-update --id list 2>/dev/null \
-			| sed -r 's/\x1b\[[0-9;]*[a-zA-Z]//g' \
-			| tail -n +2 \
-			| grep -w "${BUILD_ID}" \
-			| awk '{for(i=2;i<=NF;i++) if($i ~ /^\//) {print $i; exit}}' || true)
-		if [[ -n "${detected}" && -d "${detected}" ]]; then
-			echo "${detected}"
+	# 1. Read exact mount directory from Calculate builder storage (builder.env)
+	local builder_env="/var/lib/calculate/calculate-builder/builder.env"
+	if ${SUDO} test -r "${builder_env}" && command -v python3 >/dev/null 2>&1; then
+		local from_env
+		from_env=$(${SUDO} python3 - "${builder_env}" "${BUILD_ID}" <<'PY' 2>/dev/null || true
+import configparser, sys
+cfg = configparser.ConfigParser()
+cfg.read(sys.argv[1])
+bid = sys.argv[2]
+if bid in cfg and "directory" in cfg[bid]:
+    print(cfg[bid]["directory"].strip())
+PY
+)
+		if [[ -n "${from_env}" ]] && ${SUDO} test -d "${from_env}/boot"; then
+			echo "${from_env}"
 			return
 		fi
 	fi
 
-	# Fallback to common Calculate builder paths
+	# 2. Fallback to standard Calculate builder mount and prepare paths
 	for candidate in \
+		"/run/calculate/mount/${BUILD_ID}" \
 		"/run/calculate/mount/builder-${BUILD_ID}" \
 		"/var/calculate/builder/${BUILD_ID}" \
 		"/var/calculate/builder"; do
-		if [[ -d "${candidate}/boot" && -d "${candidate}/etc" ]]; then
+		if ${SUDO} test -d "${candidate}/boot" && ${SUDO} test -d "${candidate}/etc"; then
 			echo "${candidate}"
 			return
 		fi
@@ -132,14 +138,14 @@ detect_rootfs() {
 }
 
 ROOTFS_DIR=$(detect_rootfs)
-if [[ -z "${ROOTFS_DIR}" || ! -d "${ROOTFS_DIR}/boot" ]]; then
+if [[ -z "${ROOTFS_DIR}" ]] || ! ${SUDO} test -d "${ROOTFS_DIR}/boot"; then
 	echo "Error: Could not find rootfs with /boot for build ID '${BUILD_ID}'." >&2
 	echo "Run './cld_custom_build.sh ${BUILD_ID} --no-image' first, or pass --rootfs DIR." >&2
 	exit 1
 fi
 
-KERNEL_SRC=$(ls -1 "${ROOTFS_DIR}"/boot/vmlinuz-* 2>/dev/null | sort -V | tail -n 1 || true)
-INITRD_SRC=$(ls -1 "${ROOTFS_DIR}"/boot/initramfs-*.img 2>/dev/null | sort -V | tail -n 1 || true)
+KERNEL_SRC=$(${SUDO} find "${ROOTFS_DIR}/boot" -maxdepth 1 -type f -name 'vmlinuz-*' 2>/dev/null | sort -V | tail -n 1 || true)
+INITRD_SRC=$(${SUDO} find "${ROOTFS_DIR}/boot" -maxdepth 1 -type f -name 'initramfs-*.img' 2>/dev/null | sort -V | tail -n 1 || true)
 
 if [[ -z "${KERNEL_SRC}" || -z "${INITRD_SRC}" ]]; then
 	echo "Error: Kernel or initramfs not found in ${ROOTFS_DIR}/boot" >&2

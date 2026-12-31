@@ -1,4 +1,4 @@
-# Calculate format=kde link=/usr/share/applications/org.kde.krita.desktop name=calculate-imageedit.desktop mirror pkg(media-gfx/krita)>=6.0
+# Calculate format=kde link=/usr/share/applications/org.kde.krita.desktop name=calculate-imageedit.desktop mirror pkg(media-gfx/krita)>=6.0||pkg(media-gfx/krita-bin)>=6.0
 
 # Hide icon
 [Desktop Entry]

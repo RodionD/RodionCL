@@ -1,0 +1,33 @@
+# Calculate path=~/.config/labwc
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu>
+  <menu id="root-menu" label="Calculate Linux">
+    <item label="Terminal">
+      <action name="Execute" command="foot"/>
+    </item>
+    <item label="File Manager">
+      <action name="Execute" command="pcmanfm-qt"/>
+    </item>
+    <item label="Web Browser">
+      <action name="Execute" command="firefox"/>
+    </item>
+    <item label="Text Editor">
+      <action name="Execute" command="featherpad"/>
+    </item>
+    <item label="Run Application...">
+      <action name="Execute" command="rofi -show drun"/>
+    </item>
+    <separator/>
+    <menu id="applications" label="Applications" execute="labwc-menu-generator -p"/>
+    <separator/>
+    <item label="Labwc Settings">
+      <action name="Execute" command="labwc-tweaks"/>
+    </item>
+    <item label="Reconfigure">
+      <action name="Reconfigure"/>
+    </item>
+    <item label="Session / Power...">
+      <action name="Execute" command="/usr/local/bin/labwc-powermenu"/>
+    </item>
+  </menu>
+</openbox_menu>

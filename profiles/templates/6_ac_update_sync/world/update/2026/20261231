@@ -7,5 +7,23 @@
 net-irc/zoitechat
 !!app-office/libreoffice
 app-office/libreoffice-bin
-media-gfx/krita
+!!media-gfx/krita
+media-gfx/krita-bin
+#in#
+
+#?in(os_linux_pkglist, CLDO)!=#
+!!x11-misc/sddm
+!!x11-misc/qt5ct
+!!net-irc/hexchat
+!!app-text/fbreader
+!!net-misc/ntp
+x11-wm/openbox
+gui-libs/display-manager-init
+gui-libs/greetd
+gui-apps/tuigreet
+x11-apps/xinit
+gui-apps/qt6ct
+net-irc/zoitechat
+app-text/crqt-ng
+net-misc/chrony
 #in#

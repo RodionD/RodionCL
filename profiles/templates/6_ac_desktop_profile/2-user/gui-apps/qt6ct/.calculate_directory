@@ -1,0 +1,1 @@
+# Calculate append=skip os_linux_shortname==CLDO||os_linux_shortname==CLDLWC mergepkg()>=0.11&&ini(update.qt6ct)!=off&&ini(ver.qt6ct)<0.11

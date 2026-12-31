@@ -1,0 +1,17 @@
+# Calculate path=~/.config/labwc
+# Environment variables loaded by labwc at startup
+
+#?os_locale_language!=en#
+XKB_DEFAULT_LAYOUT=us,#-os_locale_language-#
+XKB_DEFAULT_OPTIONS=grp:alt_shift_toggle,grp_led:scroll
+#!os_locale_language#
+XKB_DEFAULT_LAYOUT=us
+#os_locale_language#
+XKB_DEFAULT_NUM_LOCK=1
+
+QT_QPA_PLATFORM=wayland;xcb
+QT_QPA_PLATFORMTHEME=qt6ct
+MOZ_ENABLE_WAYLAND=1
+GDK_BACKEND=wayland,x11,*
+SDL_VIDEODRIVER=wayland
+_JAVA_AWT_WM_NONREPARENTING=1

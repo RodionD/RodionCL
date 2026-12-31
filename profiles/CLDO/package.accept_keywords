@@ -1,4 +1,6 @@
-x11-misc/obdevicemenu
-x11-misc/gmrun
-x11-misc/gsimplecal
-x11-misc/jgmenu
+x11-misc/obdevicemenu ~amd64
+x11-misc/gmrun ~amd64
+x11-misc/gsimplecal ~amd64
+x11-misc/jgmenu ~amd64
+net-im/telegram-desktop-bin ~amd64
+sys-fs/jmtpfs ~amd64

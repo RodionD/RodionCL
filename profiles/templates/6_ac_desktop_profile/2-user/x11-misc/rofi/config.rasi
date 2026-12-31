@@ -1,0 +1,40 @@
+# Calculate path=~/.config/rofi
+configuration {
+    modi: "drun,run,window";
+    show-icons: true;
+    icon-theme: "Calculate";
+    terminal: "foot";
+    drun-display-format: "{name}";
+    disable-history: false;
+}
+
+* {
+    background-color: #1e1e2e;
+    text-color: #cdd6f4;
+    border-color: #3b5998;
+    font: "Sans 10";
+}
+
+window {
+    width: 480px;
+    border: 2px;
+    border-radius: 6px;
+    padding: 10px;
+}
+
+inputbar {
+    padding: 6px;
+    margin: 0 0 8px 0;
+    background-color: #2b2b3d;
+    border-radius: 4px;
+}
+
+element {
+    padding: 6px;
+    border-radius: 4px;
+}
+
+element selected {
+    background-color: #3b5998;
+    text-color: #ffffff;
+}

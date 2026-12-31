@@ -1,0 +1,9 @@
+# Calculate path=/etc/pam.d name=greetd
+#%PAM-1.0
+auth            include         login
+account         include         login
+password        include         login
+session         include         login
+#?pkg(sys-apps/calculate-utils[desktop])!=#
+session         optional        pam_exec.so quiet /usr/libexec/calculate/greetd-xdm-hook
+#pkg#

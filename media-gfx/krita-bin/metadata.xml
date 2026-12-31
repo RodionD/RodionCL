@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>rodion@rodioncl.local</email>
+		<name>RodionCL Overlay</name>
+	</maintainer>
+	<upstream>
+		<remote-id type="kde-invent">graphics/krita</remote-id>
+	</upstream>
+</pkgmetadata>

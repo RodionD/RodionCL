@@ -1,0 +1,33 @@
+# Calculate path=/usr/libexec/calculate chmod=0755
+#!/bin/sh
+# Session wrapper for greetd (supports both Wayland and X11 sessions)
+
+for f in /etc/profile "$HOME/.profile"; do
+	[ -f "$f" ] && . "$f"
+done
+
+mode="$1"
+shift
+
+case "$mode" in
+	wayland)
+		export XDG_SESSION_TYPE=wayland
+		export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-wlroots}"
+		export MOZ_ENABLE_WAYLAND=1
+		export QT_QPA_PLATFORM="wayland;xcb"
+		export QT_QPA_PLATFORMTHEME=qt6ct
+		export GDK_BACKEND="wayland,x11,*"
+		export SDL_VIDEODRIVER=wayland
+		export _JAVA_AWT_WM_NONREPARENTING=1
+		exec /usr/bin/dbus-run-session "$@"
+		;;
+	x11)
+		export XDG_SESSION_TYPE=x11
+		export QT_QPA_PLATFORMTHEME=qt6ct
+		vt="vt${XDG_VTNR:-7}"
+		exec /usr/bin/startx /usr/bin/dbus-run-session "$@" -- :0 "$vt" -keeptty
+		;;
+	*)
+		exec /usr/bin/dbus-run-session "$mode" "$@"
+		;;
+esac

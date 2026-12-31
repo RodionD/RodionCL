@@ -1,0 +1,23 @@
+# Calculate chmod=0755 path=~/.config/labwc
+#!/bin/sh
+
+dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=wlroots >/dev/null 2>&1
+
+WALLPAPER="#-wallpaper(#-install.os_x11_resolution-#,/usr/share/wallpapers/Calculate_Linux/contents/images)-#"
+if [ -n "$WALLPAPER" ] && [ -f "$WALLPAPER" ]; then
+	swaybg -i "$WALLPAPER" -m fill >/dev/null 2>&1 &
+else
+	swaybg -c "#1e1e2e" >/dev/null 2>&1 &
+fi
+
+waybar >/dev/null 2>&1 &
+mako >/dev/null 2>&1 &
+/usr/bin/lxqt-policykit-agent >/dev/null 2>&1 &
+nm-applet --indicator >/dev/null 2>&1 &
+blueman-applet >/dev/null 2>&1 &
+udiskie -t >/dev/null 2>&1 &
+lxqt-clip >/dev/null 2>&1 &
+kanshi >/dev/null 2>&1 &
+swayidle -w \
+	timeout 600 'swaylock -f -c 1e1e2e' \
+	before-sleep 'swaylock -f -c 1e1e2e' >/dev/null 2>&1 &

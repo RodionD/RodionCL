@@ -43,7 +43,7 @@ ColorRed(){
 
 usage() {
 	cat <<EOF
-Usage: $0 [cldo|cldlite] [options]
+Usage: $0 [cldo|cldlwc|cldlite] [options]
 
 Options:
   --break       Break existing build and recreate from scratch
@@ -65,6 +65,7 @@ EOF
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 		cldo|CLDO)       PROFILE_ARG="cldo" ;;
+		cldlwc|CLDLWC)   PROFILE_ARG="cldlwc" ;;
 		cldlite|CLDLite) PROFILE_ARG="cldlite" ;;
 		--break)         IF_BREAK=1 ;;
 		--no-image)      BUILD_IMAGE=0 ;;
@@ -88,6 +89,12 @@ set_cldo() {
 	PROFILE_NAME="CLDO"
 }
 
+set_cldlwc() {
+	CALC_DIST="cls"
+	BUILD_ID="cldlwc"
+	PROFILE_NAME="CLDLWC"
+}
+
 set_cldlite() {
 	CALC_DIST="cld"
 	BUILD_ID="cldlite"
@@ -100,15 +107,17 @@ set_cldlite() {
 main_menu(){
 	echo -ne "
 	Select distribution
-	$(ColorGreen '1)') CLDO
-	$(ColorGreen '2)') CLDLite
+	$(ColorGreen '1)') CLDO (OpenBox / X11)
+	$(ColorGreen '2)') CLDLWC (Labwc / Wayland)
+	$(ColorGreen '3)') CLDLite (Plasma 6)
 	$(ColorRed   '0)') Skip script
 	$(ColorBlue 'Choose an option:') "
 
 	read -r a
 	case $a in
 		1) set_cldo ;;
-		2) set_cldlite ;;
+		2) set_cldlwc ;;
+		3) set_cldlite ;;
 		0) exit 0 ;;
 		*) echo -e "${red}Wrong option.${clear}" ; main_menu ;;
 	esac
@@ -147,6 +156,7 @@ done
 ##
 case "${PROFILE_ARG}" in
 	cldo)    set_cldo ;;
+	cldlwc)  set_cldlwc ;;
 	cldlite) set_cldlite ;;
 	"")      main_menu ;;
 esac
@@ -183,8 +193,8 @@ echo -e "$(ColorGreen "ISO NAME: ${ISO_NAME}")"
 download_iso() {
 	if [[ ! -f "./${ISO_NAME}" ]]; then
 		echo -e "$(ColorGreen 'Download fresh ISO')"
-		echo "curl -fSL -C - ${LAST_RELEASE}${ISO_NAME} -o ${ISO_NAME}.part"
-		curl -fSL -C - "${LAST_RELEASE}${ISO_NAME}" -o "${ISO_NAME}.part"
+		echo "curl -fSL -C - --retry 5 --retry-delay 3 ${LAST_RELEASE}${ISO_NAME} -o ${ISO_NAME}.part"
+		curl -fSL -C - --retry 5 --retry-delay 3 "${LAST_RELEASE}${ISO_NAME}" -o "${ISO_NAME}.part"
 		mv -f "${ISO_NAME}.part" "${ISO_NAME}"
 		echo -e "$(ColorGreen 'ISO is downloaded')"
 	else
@@ -199,7 +209,11 @@ download_iso() {
 			| head -n 1 || true)
 		if [[ -n "${expected_sum}" ]]; then
 			echo -e "$(ColorGreen "Verifying SHA256 for ${ISO_NAME}...")"
-			echo "${expected_sum}  ${ISO_NAME}" | sha256sum -c -
+			if ! echo "${expected_sum}  ${ISO_NAME}" | sha256sum -c -; then
+				echo -e "$(ColorRed "Checksum mismatch! Removing corrupted ${ISO_NAME} — re-run to download cleanly.")" >&2
+				rm -f "${ISO_NAME}"
+				exit 1
+			fi
 		fi
 	fi
 }

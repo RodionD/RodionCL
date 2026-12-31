@@ -1,0 +1,10 @@
+gui-wm/labwc ~amd64
+gui-libs/wlroots ~amd64
+gui-libs/libsfdo ~amd64
+gui-apps/labwc-menu-generator ~amd64
+gui-apps/labwc-tweaks ~amd64
+gui-apps/kanshi ~amd64
+dev-libs/libscfg ~amd64
+gui-terms/foot ~amd64
+net-im/telegram-desktop-bin ~amd64
+sys-fs/jmtpfs ~amd64

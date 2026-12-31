@@ -1,0 +1,5 @@
+# Calculate path=/etc/conf.d name=display-manager format=procmail
+
+CHECKVT=7
+DISPLAYMANAGER="greetd"
+START_STOP_ARGS=

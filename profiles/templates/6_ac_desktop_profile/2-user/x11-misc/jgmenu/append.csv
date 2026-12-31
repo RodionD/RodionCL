@@ -5,16 +5,16 @@
 Выключение,		gxshutdown, system-shutdown
 ^sep()
 ^tag(openbox)
-Перезагрузка конфигурации,	'openbox --reconfigure',				openbox
-Редактирование автостарта,	'$EDITOR ~/.config/openbox/autostart',	shellscript
-Редактирование rc.xml,		'$EDITOR ~/.config/openbox/rc.xml',		text-xml
+Перезагрузка конфигурации,	openbox --reconfigure,				openbox
+Редактирование автостарта,	leafpad ~/.config/openbox/autostart,	shellscript
+Редактирование rc.xml,		leafpad ~/.config/openbox/rc.xml,		text-xml
 ^sep()
 #!os_locale_language#
 PowerOff,		gxshutdown, system-shutdown
 ^sep()
 ^tag(openbox)
-Reload configuration,	'openbox --reconfigure',				openbox
-Edit autostart,			'$EDITOR ~/.config/openbox/autostart',	shellscript
-Edit rc.xml,			'$EDITOR ~/.config/openbox/rc.xml',		text-xml
+Reload configuration,	openbox --reconfigure,				openbox
+Edit autostart,			leafpad ~/.config/openbox/autostart,	shellscript
+Edit rc.xml,			leafpad ~/.config/openbox/rc.xml,		text-xml
 ^sep()
 #os_locale_language#

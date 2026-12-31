@@ -1,0 +1,26 @@
+# Calculate path=/etc/greetd name=config.toml
+[terminal]
+vt = 7
+
+#?cl_autologin!=#
+[initial_session]
+#?pkg(gui-wm/labwc)!=#
+command = "/usr/libexec/calculate/greetd-session wayland /usr/bin/labwc"
+#pkg#
+#?pkg(gui-wm/labwc)==&&pkg(x11-wm/openbox)!=#
+command = "/usr/libexec/calculate/greetd-session x11 /usr/bin/openbox-session"
+#pkg#
+user = "#-cl_autologin-#"
+
+#cl_autologin#
+[default_session]
+#?pkg(gui-wm/labwc)!=#
+command = "tuigreet --time --remember --remember-user-session --asterisks --user-menu --greeting 'Calculate Linux (Wayland / Labwc)' --sessions /usr/share/wayland-sessions --session-wrapper '/usr/libexec/calculate/greetd-session wayland' --cmd '/usr/libexec/calculate/greetd-session wayland /usr/bin/labwc' --power-shutdown 'loginctl poweroff' --power-reboot 'loginctl reboot'"
+#pkg#
+#?pkg(gui-wm/labwc)==&&pkg(x11-wm/openbox)!=#
+command = "tuigreet --time --remember --remember-user-session --asterisks --user-menu --greeting 'Calculate Linux (OpenBox)' --xsessions /usr/share/xsessions --xsession-wrapper '/usr/libexec/calculate/greetd-session x11' --cmd '/usr/libexec/calculate/greetd-session x11 /usr/bin/openbox-session' --power-shutdown 'loginctl poweroff' --power-reboot 'loginctl reboot'"
+#pkg#
+#?pkg(gui-wm/labwc)==&&pkg(x11-wm/openbox)==#
+command = "tuigreet --time --remember --asterisks --user-menu --power-shutdown 'loginctl poweroff' --power-reboot 'loginctl reboot'"
+#pkg#
+user = "greetd"

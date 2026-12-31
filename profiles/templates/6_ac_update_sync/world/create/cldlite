@@ -45,6 +45,7 @@
 !!media-gfx/gimp
 !!net-print/gutenprint
 app-office/libreoffice-bin
-media-gfx/krita
+!!media-gfx/krita
+media-gfx/krita-bin
 net-irc/zoitechat
 #in#

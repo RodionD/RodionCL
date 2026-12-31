@@ -1,0 +1,13 @@
+# Calculate chmod=0755 path=~/.config/openbox
+#!/bin/bash
+
+WALLPAPER="#-wallpaper(#-install.os_x11_resolution-#,/usr/share/wallpapers/Calculate_Linux/contents/images)-#"
+[ -n "$WALLPAPER" ] && feh --bg-scale "$WALLPAPER" &
+tint2 &
+tint2 -c ~/.config/tint2/tint2rc.launcher &
+#?os_locale_language!=en#
+xxkb &
+#os_locale_language#
+parcellite &
+volumeicon &
+udiskie -t &

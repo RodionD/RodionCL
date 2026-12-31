@@ -1,5 +1,4 @@
 # Calculate chmod=0755 path=~/.config/obmenu-generator
-
 #!/usr/bin/perl
 
 # obmenu-generator - configuration file
@@ -56,7 +55,7 @@ our $CONFIG = {
   "gtk_version"         => 3,
   "icon_size"           => 48,
   "Linux::DesktopFiles" => {
-                             desktop_files_paths     => ["/usr/share/applications", "$ENV{HOME}/local/share/applications"],
+                             desktop_files_paths     => ["/usr/share/applications", "$ENV{HOME}/.local/share/applications"],
                              gtk_rc_filename         => "$ENV{HOME}/.gtkrc-2.0",
                              icon_dirs_first         => undef,
                              icon_dirs_last          => undef,

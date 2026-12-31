@@ -1,8 +1,13 @@
 # Calculate name=world format=world
 
 #?in(os_linux_pkglist, CLDO)!=#
+x11-wm/openbox
+gui-libs/display-manager-init
+gui-libs/greetd
+gui-apps/tuigreet
+x11-apps/xinit
 app-office/libreoffice-bin
-app-text/fbreader
+app-text/crqt-ng
 app-text/evince
 sci-calculators/galculator
 app-editors/leafpad
@@ -22,7 +27,7 @@ media-gfx/dm-themes-calculate
 media-gfx/splash-themes-calculate
 x11-themes/calculate-icon-theme
 x11-themes/adwaita-qt
-x11-misc/qt5ct
+gui-apps/qt6ct
 media-sound/strawberry
 media-video/smplayer
 media-sound/qastools
@@ -35,7 +40,7 @@ net-analyzer/traceroute
 www-client/firefox
 net-misc/remmina
 net-firewall/shorewall
-net-misc/ntp
+net-misc/chrony
 net-misc/vconfig
 net-vpn/networkmanager-openvpn
 net-vpn/networkmanager-pptp
@@ -47,7 +52,7 @@ x11-misc/parcellite
 net-wireless/blueman
 gnome-extra/nm-applet
 app-eselect/eselect-notify-send
-net-irc/hexchat
+net-irc/zoitechat
 x11-misc/xscreensaver
 x11-misc/arandr
 media-sound/alsa-utils
@@ -56,13 +61,12 @@ media-gfx/flameshot
 net-im/telegram-desktop-bin
 media-fonts/noto-emoji
 sys-fs/ncdu
-x11-misc/sddm
 sys-apps/usb_modeswitch
 app-admin/system-config-printer
 x11-misc/ktsuss
 sys-apps/pmount
 sys-fs/jmtpfs
-media-gfx/gphotofs 
+media-gfx/gphotofs
 sys-fs/fuse-exfat
 media-gfx/shotwell
 sys-fs/exfatprogs

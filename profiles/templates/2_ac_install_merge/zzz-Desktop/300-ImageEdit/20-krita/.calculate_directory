@@ -1,2 +1,2 @@
-# Calculate append=skip merge(media-gfx/krita)!=
+# Calculate append=skip merge(media-gfx/krita)!=||merge(media-gfx/krita-bin)!=
 

@@ -1,0 +1,60 @@
+# Calculate path=~/.config/waybar
+* {
+    font-family: "Sans", "DejaVu Sans", sans-serif;
+    font-size: 12px;
+    border: none;
+    border-radius: 0;
+    min-height: 0;
+}
+
+window#waybar {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border-bottom: 1px solid #313244;
+}
+
+#custom-launcher,
+#custom-power,
+#clock,
+#pulseaudio,
+#network,
+#backlight,
+#battery,
+#tray {
+    padding: 0 8px;
+    margin: 2px 2px;
+    border-radius: 4px;
+    background: #2b2b3d;
+}
+
+#custom-launcher {
+    background: #3b5998;
+    color: #ffffff;
+    font-weight: bold;
+}
+
+#custom-power {
+    background: #4a2c35;
+    color: #f38ba8;
+}
+
+#taskbar button {
+    padding: 0 6px;
+    margin: 2px 1px;
+    color: #bac2de;
+    background: transparent;
+    border-radius: 4px;
+}
+
+#taskbar button.active {
+    background: #313244;
+    color: #ffffff;
+}
+
+#battery.warning {
+    color: #f9e2af;
+}
+
+#battery.critical {
+    color: #f38ba8;
+}
