@@ -3,6 +3,10 @@
 
 dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=wlroots >/dev/null 2>&1
 
+if [ -x /usr/bin/gentoo-pipewire-launcher ]; then
+	/usr/bin/gentoo-pipewire-launcher >/dev/null 2>&1 &
+fi
+
 WALLPAPER="#-wallpaper(#-install.os_x11_resolution-#,/usr/share/wallpapers/Calculate_Linux/contents/images)-#"
 if [ -z "$WALLPAPER" ] || [ ! -f "$WALLPAPER" ]; then
 	WALLPAPER=$(ls -1 /usr/share/wallpapers/Calculate_Linux/contents/images/*.jpg /usr/share/wallpapers/Calculate_Linux/contents/images/*.png 2>/dev/null | sort -V | tail -n 1)
@@ -13,7 +17,25 @@ else
 	swaybg -c "#1e1e2e" >/dev/null 2>&1 &
 fi
 
-waybar >/dev/null 2>&1 &
+# Start Waybar once PipeWire-Pulse and WirePlumber are ready so the volume module initializes cleanly
+(
+	if [ -x /usr/bin/gentoo-pipewire-launcher ]; then
+		runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+		i=0
+		while [ ! -S "${runtime_dir}/pulse/native" ] && [ "$i" -lt 30 ]; do
+			sleep 0.1
+			i=$((i + 1))
+		done
+		i=0
+		while ! pgrep -u "$(id -u)" -x wireplumber >/dev/null 2>&1 && [ "$i" -lt 20 ]; do
+			sleep 0.1
+			i=$((i + 1))
+		done
+		sleep 0.2
+	fi
+	exec waybar
+) >/dev/null 2>&1 &
+
 /usr/local/bin/labwc-dock >/dev/null 2>&1 &
 mako >/dev/null 2>&1 &
 /usr/bin/lxqt-policykit-agent >/dev/null 2>&1 &

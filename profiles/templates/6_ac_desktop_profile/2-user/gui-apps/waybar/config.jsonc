@@ -23,7 +23,9 @@
     "pulseaudio": {
         "format": "Vol {volume}%",
         "format-muted": "Muted",
-        "on-click": "pavucontrol"
+        "scroll-step": 5,
+        "on-click": "pavucontrol",
+        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
     },
     "backlight": {
         "format": "Bri {percent}%"
