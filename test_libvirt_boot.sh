@@ -194,8 +194,8 @@ if [[ ${DRY_RUN} -eq 0 ]]; then
 		# Emulate LiveCD network + optional guest autologin right after /etc/init.d/calculate:
 		# on virtiofs root, os_root_type is "hdd" rather than "livecd", so /etc/init.d/calculate
 		# skips --network on and VariableClAutologin leaves autologin empty.
-		${SUDO} tee "${MERGED_DIR}/etc/init.d/cl-libvirt-live-init" >/dev/null <<HOOK_EOF
-#!/sbin/openrc-run
+		${SUDO} sh -c "printf '#!/sbin/openrc-run\nAUTOLOGIN=%s\n' '${AUTOLOGIN}' > '${MERGED_DIR}/etc/init.d/cl-libvirt-live-init'"
+		${SUDO} tee -a "${MERGED_DIR}/etc/init.d/cl-libvirt-live-init" >/dev/null <<'HOOK_EOF'
 depend() {
 	need localmount
 	after calculate
@@ -216,8 +216,8 @@ start() {
 			elif [ -x /usr/bin/openbox-session ]; then
 				cmd="/usr/libexec/calculate/greetd-session x11 /usr/bin/openbox-session"
 			fi
-			if [ -n "\$cmd" ]; then
-				awk -v cmd="\$cmd" '
+			if [ -n "$cmd" ]; then
+				awk -v cmd="$cmd" '
 					/^\[default_session\]/ {
 						print "[initial_session]"
 						print "command = \"" cmd "\""
