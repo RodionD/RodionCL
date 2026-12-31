@@ -1,0 +1,11 @@
+# Calculate format=world name=world ini(overlay-RodionCL.world)<#-cut()-#
+
+#-ini(overlay-RodionCL.world,#-cut()-#)-#
+
+#?in(os_linux_pkglist, CLDLite)!=#
+!!net-irc/hexchat
+net-irc/zoitechat
+!!app-office/libreoffice
+app-office/libreoffice-bin
+media-gfx/krita
+#in#

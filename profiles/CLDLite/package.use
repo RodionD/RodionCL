@@ -1,6 +1,6 @@
-kde-plasma/plasma-workspace -calendar -semantic-desktop
-dev-qt/qtsql -postgres sqlite
+dev-qt/qtbase -postgres sqlite
+kde-plasma/plasma-workspace -semantic-desktop
+kde-plasma/plasma-desktop -semantic-desktop
 kde-apps/dolphin -semantic-desktop
 kde-apps/gwenview -semantic-desktop
-kde-plasma/plasma-desktop -semantic-desktop
-app-office/libreoffice-bin java python_single_target_python3_11 kde
+app-office/libreoffice-bin java

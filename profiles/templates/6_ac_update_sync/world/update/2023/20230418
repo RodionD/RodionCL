@@ -3,7 +3,7 @@
 #-ini(overlay-RodionCL.world,#-cut()-#)-#
 
 #?in(os_linux_pkglist, CLDLite)!=#
-net-irc/hexchat
+net-irc/zoitechat
 #in#
 #?in(os_linux_pkglist, CLDO)!=#
 sys-fs/fuse-exfat

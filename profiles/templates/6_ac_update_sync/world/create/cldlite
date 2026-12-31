@@ -1,12 +1,12 @@
 # Calculate name=world format=world
 
 #?in(os_linux_pkglist, CLDLite)!=#
+!!app-office/libreoffice
 !!kde-apps/kmail
 !!net-irc/konversation
 !!kde-apps/krdc
 !!net-p2p/ktorrent
 !!kde-apps/kontact
-!!kde-apps/plasma-telepathy-meta
 !!kde-apps/kaddressbook
 !!kde-apps/korganizer
 !!kde-apps/libktnef
@@ -15,7 +15,6 @@
 !!kde-apps/akonadi-contacts
 !!kde-apps/akonadi-import-wizard
 !!kde-apps/akonadi-mime
-!!kde-apps/akonadi-notes
 !!kde-apps/akonadi-search
 !!kde-apps/kdepim-runtime
 !!kde-apps/kmail-account-wizard
@@ -29,38 +28,13 @@
 !!kde-apps/messagelib
 !!kde-apps/libksieve
 !!kde-apps/mailimporter
-!!kde-apps/kdepim-apps-libs
 !!kde-apps/kmailtransport
-!!kde-apps/kalarmcal
 !!kde-apps/libgravatar
-!!kde-apps/akonadi-calendar
 !!kde-apps/kpimtextedit
 !!net-libs/libktorrent
 !!kde-frameworks/kcontacts
-!!kde-apps/ktp-accounts-kcm
-!!kde-apps/ktp-approver
-!!kde-apps/ktp-auth-handler
-!!kde-apps/ktp-call-ui
-!!kde-apps/ktp-common-internals
-!!kde-apps/ktp-contact-list
-!!kde-apps/ktp-contact-runner
-!!kde-apps/ktp-desktop-applets
-!!kde-apps/ktp-filetransfer-handler
-!!kde-apps/ktp-kded-module
-!!kde-apps/ktp-send-file
-!!kde-apps/ktp-text-ui
-!!net-im/telepathy-connection-managers
-!!net-im/telepathy-logger
-!!net-im/telepathy-mission-control
-!!net-irc/telepathy-idle
-!!net-libs/telepathy-accounts-signon
-!!net-libs/telepathy-farstream
-!!net-libs/telepathy-glib
-!!net-libs/telepathy-logger-qt
-!!net-libs/telepathy-qt
 !!kde-apps/kidentitymanagement
 !!kde-apps/libkgapi
-!!net-voip/telepathy-gabble
 !!kde-apps/kcalutils
 !!kde-apps/libkleo
 !!kde-frameworks/kcalendarcore
@@ -70,5 +44,7 @@
 !!sys-apps/keyexec
 !!media-gfx/gimp
 !!net-print/gutenprint
-net-irc/hexchat
+app-office/libreoffice-bin
+media-gfx/krita
+net-irc/zoitechat
 #in#

@@ -4,7 +4,6 @@
 !!net-wireless/rtl8821cu
 !!net-wireless/rtl8814au
 !!net-wireless/broadcom-sta
-!!net-wireless/rtl8821ce
 app-misc/mc
 app-emulation/virtualbox-guest-additions
 #in#
