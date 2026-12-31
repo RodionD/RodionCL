@@ -327,6 +327,7 @@ HTML_HEAD
 		--transfers 2
 		--s3-chunk-size 64M
 		--s3-upload-concurrency 4
+		--s3-no-check-bucket
 	)
 	if [[ ${DRY_RUN} -eq 1 ]]; then
 		rclone_args+=(--dry-run)
