@@ -39,10 +39,10 @@
       <action name="Execute" command="foot"/>
     </keybind>
     <keybind key="W-d">
-      <action name="Execute" command="rofi -show drun"/>
+      <action name="Execute" command="/usr/local/bin/labwc-appmenu"/>
     </keybind>
     <keybind key="A-F2">
-      <action name="Execute" command="rofi -show drun"/>
+      <action name="Execute" command="/usr/local/bin/labwc-appmenu"/>
     </keybind>
     <keybind key="W-e">
       <action name="Execute" command="pcmanfm-qt"/>

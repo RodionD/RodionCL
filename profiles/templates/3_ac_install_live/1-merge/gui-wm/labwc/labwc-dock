@@ -1,0 +1,327 @@
+# Calculate path=/usr/local/bin chmod=0755
+#!/usr/bin/env python3
+"""Auto-hiding Wayland bottom application dock for Labwc (GTK3 + gtk-layer-shell)."""
+
+import os
+import signal
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GdkPixbuf", "2.0")
+gi.require_version("GtkLayerShell", "0.1")
+
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell
+
+ICON_SIZE = 28
+HIDE_DELAY_MS = 280
+INITIAL_HIDE_DELAY_MS = 1200
+
+APPS = [
+    ("Strawberry", ["strawberry"], ["calculate-audioplayer.desktop", "strawberry", "audio-x-generic"]),
+    ("SMPlayer", ["smplayer"], ["calculate-videoplayer.desktop", "smplayer", "video-x-generic"]),
+    ("Firefox", ["firefox"], ["calculate-browser.desktop", "firefox", "web-browser"]),
+    ("Zoitechat", ["zoitechat"], ["calculate-chat.desktop", "net.zoite.Zoitechat.desktop", "zoitechat", "internet-chat"]),
+    ("Galculator", ["galculator"], ["galculator.desktop", "galculator", "accessories-calculator"]),
+    ("LibreOffice Writer", ["libreoffice", "--writer"], ["calculate-writer.desktop", "libreoffice-writer", "x-office-document"]),
+    ("LibreOffice Calc", ["libreoffice", "--calc"], ["calculate-calc.desktop", "libreoffice-calc", "x-office-spreadsheet"]),
+    ("FeatherPad", ["featherpad"], ["featherpad.desktop", "featherpad", "accessories-text-editor"]),
+    ("PCManFM-Qt", ["pcmanfm-qt"], ["pcmanfm-qt.desktop", "system-file-manager", "folder"]),
+    ("Foot Terminal", ["foot"], ["foot.desktop", "foot", "utilities-terminal"]),
+]
+
+CSS = b"""
+window#labwc-dock,
+window#labwc-dock-hotspot {
+    background-color: transparent;
+}
+
+#hotspot-area {
+    background-color: rgba(0, 0, 0, 0.01);
+}
+
+#hotspot-bar {
+    background-color: rgba(73, 100, 188, 0.55);
+    border-radius: 2px 2px 0 0;
+    min-height: 2px;
+    min-width: 240px;
+}
+
+#dock-outer {
+    padding: 0 4px 4px 4px;
+    background-color: transparent;
+}
+
+#dock-panel {
+    background-color: rgba(25, 21, 45, 0.94);
+    border: 2px solid #4964bc;
+    border-radius: 10px;
+    padding: 3px 8px;
+}
+
+#dock-panel button {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 4px 6px;
+    margin: 0 1px;
+    border-radius: 6px;
+    min-width: 0;
+    min-height: 0;
+}
+
+#dock-panel button:hover {
+    background-color: #3c4274;
+}
+
+#dock-panel button:active {
+    background-color: #4964bc;
+}
+"""
+
+ICON_SEARCH_DIRS = (
+    "/usr/share/icons/hicolor/48x48/apps",
+    "/usr/share/icons/hicolor/64x64/apps",
+    "/usr/share/icons/hicolor/128x128/apps",
+    "/usr/share/icons/hicolor/32x32/apps",
+    "/usr/share/icons/hicolor/scalable/apps",
+    "/usr/share/icons/Calculate/48x48/apps",
+    "/usr/share/icons/Adwaita/48x48/apps",
+    "/usr/share/icons/Adwaita/scalable/apps",
+    "/usr/share/icons/Adwaita/scalable/places",
+    "/usr/share/icons/breeze/apps/48",
+    "/usr/share/icons/breeze/places/48",
+    "/usr/share/pixmaps",
+)
+
+
+def read_desktop_icon(desktop_name):
+    paths = [desktop_name]
+    if not os.path.isabs(desktop_name):
+        paths = [
+            os.path.expanduser(os.path.join("~/.local/share/applications", desktop_name)),
+            os.path.join("/usr/share/applications", desktop_name),
+        ]
+    for path in paths:
+        if not os.path.isfile(path):
+            continue
+        in_entry = False
+        try:
+            with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    s = line.strip()
+                    if s.startswith("["):
+                        in_entry = s == "[Desktop Entry]"
+                    elif in_entry and s.startswith("Icon="):
+                        val = s[5:].strip()
+                        if val:
+                            return val
+        except OSError:
+            pass
+    return None
+
+
+def load_icon_image(icon_theme, candidates):
+    names = []
+    for item in candidates:
+        if item.endswith(".desktop"):
+            icon = read_desktop_icon(item)
+            if icon:
+                names.append(icon)
+        else:
+            names.append(item)
+
+    for name in names:
+        if os.path.isfile(name):
+            try:
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(name, ICON_SIZE, ICON_SIZE, True)
+                return Gtk.Image.new_from_pixbuf(pb)
+            except GLib.Error:
+                pass
+        try:
+            pb = icon_theme.load_icon(name, ICON_SIZE, Gtk.IconLookupFlags.FORCE_SIZE)
+            if pb is not None:
+                return Gtk.Image.new_from_pixbuf(pb)
+        except GLib.Error:
+            pass
+        for base in ICON_SEARCH_DIRS:
+            for ext in (".png", ".svg", ".xpm"):
+                candidate = os.path.join(base, name + ext)
+                if os.path.isfile(candidate):
+                    try:
+                        pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(candidate, ICON_SIZE, ICON_SIZE, True)
+                        return Gtk.Image.new_from_pixbuf(pb)
+                    except GLib.Error:
+                        pass
+
+    return Gtk.Image.new_from_icon_name("application-x-executable", Gtk.IconSize.LARGE_TOOLBAR)
+
+
+def setup_layer_window(win, name):
+    win.set_name(name)
+    win.set_decorated(False)
+    win.set_resizable(False)
+    win.set_skip_taskbar_hint(True)
+    win.set_skip_pager_hint(True)
+    win.set_accept_focus(False)
+
+    screen = win.get_screen()
+    visual = screen.get_rgba_visual()
+    if visual is not None:
+        win.set_visual(visual)
+    win.set_app_paintable(True)
+
+    GtkLayerShell.init_for_window(win)
+    GtkLayerShell.set_namespace(win, name)
+    GtkLayerShell.set_layer(win, GtkLayerShell.Layer.TOP)
+    GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.BOTTOM, True)
+    GtkLayerShell.set_exclusive_zone(win, 0)
+    GtkLayerShell.set_margin(win, GtkLayerShell.Edge.BOTTOM, 0)
+    if hasattr(GtkLayerShell, "set_keyboard_mode"):
+        GtkLayerShell.set_keyboard_mode(win, GtkLayerShell.KeyboardMode.NONE)
+
+
+class AutoHideDock:
+    def __init__(self):
+        self.hide_timer = None
+        self.expanded = False
+
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(),
+            provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+        )
+
+        self.hotspot_win = self._build_hotspot()
+        self.dock_win = self._build_dock()
+        self.hotspot_win.show_all()
+
+    def _build_hotspot(self):
+        win = Gtk.Window(type=Gtk.WindowType.TOPLEVEL)
+        setup_layer_window(win, "labwc-dock-hotspot")
+        win.set_size_request(380, 4)
+
+        event_box = Gtk.EventBox()
+        event_box.set_name("hotspot-area")
+        event_box.set_size_request(380, 4)
+        event_box.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
+
+        vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        spacer = Gtk.Box()
+        spacer.set_size_request(380, 2)
+        bar = Gtk.Box()
+        bar.set_name("hotspot-bar")
+        bar.set_halign(Gtk.Align.CENTER)
+        bar.set_size_request(240, 2)
+        vbox.pack_start(spacer, False, False, 0)
+        vbox.pack_start(bar, False, False, 0)
+        event_box.add(vbox)
+        win.add(event_box)
+
+        event_box.connect("enter-notify-event", self._on_hotspot_enter)
+        event_box.connect("motion-notify-event", self._on_hotspot_enter)
+        return win
+
+    def _build_dock(self):
+        win = Gtk.Window(type=Gtk.WindowType.TOPLEVEL)
+        setup_layer_window(win, "labwc-dock")
+        win.add_events(
+            Gdk.EventMask.ENTER_NOTIFY_MASK
+            | Gdk.EventMask.LEAVE_NOTIFY_MASK
+            | Gdk.EventMask.POINTER_MOTION_MASK
+        )
+
+        outer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        outer.set_name("dock-outer")
+
+        panel = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        panel.set_name("dock-panel")
+
+        icon_theme = Gtk.IconTheme.get_default()
+        for label, cmd, icon_candidates in APPS:
+            btn = Gtk.Button()
+            btn.set_relief(Gtk.ReliefStyle.NONE)
+            btn.set_can_focus(False)
+            btn.set_tooltip_text(label)
+            btn.add(load_icon_image(icon_theme, icon_candidates))
+            btn.connect("clicked", self._on_launch, cmd)
+            btn.connect("enter-notify-event", self._on_dock_enter)
+            panel.pack_start(btn, False, False, 0)
+
+        outer.pack_start(panel, False, False, 0)
+        win.add(outer)
+
+        win.connect("enter-notify-event", self._on_dock_enter)
+        win.connect("motion-notify-event", self._on_dock_enter)
+        win.connect("leave-notify-event", self._on_dock_leave)
+        return win
+
+    def _cancel_hide(self):
+        if self.hide_timer is not None:
+            GLib.source_remove(self.hide_timer)
+            self.hide_timer = None
+
+    def _schedule_hide(self, delay_ms):
+        self._cancel_hide()
+        self.hide_timer = GLib.timeout_add(delay_ms, self._hide_dock)
+
+    def _on_hotspot_enter(self, _widget, _event):
+        if self.expanded:
+            return False
+        self.expanded = True
+        self.hotspot_win.hide()
+        self.dock_win.show_all()
+        # Safety timer in case pointer flicked away before dock mapped
+        self._schedule_hide(INITIAL_HIDE_DELAY_MS)
+        return False
+
+    def _on_dock_enter(self, _widget, _event):
+        self._cancel_hide()
+        return False
+
+    def _on_dock_leave(self, _widget, event):
+        if event.detail == Gdk.NotifyType.INFERIOR:
+            return False
+        if event.mode in (Gdk.CrossingMode.GRAB, Gdk.CrossingMode.UNGRAB):
+            return False
+        self._schedule_hide(HIDE_DELAY_MS)
+        return False
+
+    def _hide_dock(self):
+        self.hide_timer = None
+        if self.expanded:
+            self.expanded = False
+            self.dock_win.hide()
+            self.hotspot_win.show_all()
+        return False
+
+    def _on_launch(self, _btn, cmd):
+        try:
+            subprocess.Popen(
+                cmd,
+                start_new_session=True,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except OSError:
+            pass
+
+
+def main():
+    if not os.environ.get("WAYLAND_DISPLAY"):
+        return 1
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, Gtk.main_quit)
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, Gtk.main_quit)
+    AutoHideDock()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

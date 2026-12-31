@@ -2,12 +2,18 @@
 #!/bin/sh
 # Wayland power/session menu using rofi (toggles if already open, replaces main menu if open)
 
-if pkill -f 'rofi -dmenu -i -p Session' 2>/dev/null; then
+if pkill -f '(^|/)rofi -dmenu -i -p Session' 2>/dev/null; then
 	exit 0
 fi
 
-# Close any other open rofi instance (e.g. main drun menu) so rofi pidfile doesn't block us
-pkill -x rofi 2>/dev/null || true
+# Close any other open rofi instance (e.g. main drun menu) and wait for pidfile cleanup
+if pkill -x rofi 2>/dev/null; then
+	i=0
+	while pgrep -x rofi >/dev/null 2>&1 && [ "$i" -lt 10 ]; do
+		sleep 0.03
+		i=$((i + 1))
+	done
+fi
 
 choice=$(printf "Lock\nLogout\nSuspend\nReboot\nPoweroff\n" | \
 	rofi -dmenu -i -p "Session" -lines 5 \

@@ -14,6 +14,7 @@ else
 fi
 
 waybar >/dev/null 2>&1 &
+/usr/local/bin/labwc-dock >/dev/null 2>&1 &
 mako >/dev/null 2>&1 &
 /usr/bin/lxqt-policykit-agent >/dev/null 2>&1 &
 nm-applet --indicator >/dev/null 2>&1 &

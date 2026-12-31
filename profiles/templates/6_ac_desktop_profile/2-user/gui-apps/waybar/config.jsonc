@@ -1,7 +1,5 @@
 # Calculate path=~/.config/waybar
-[
 {
-    "name": "top",
     "layer": "top",
     "position": "top",
     "height": 30,
@@ -13,7 +11,7 @@
     "custom/launcher": {
         "format": "Menu",
         "tooltip": false,
-        "on-click": "sh -c 'pkill -f \"rofi -show drun\" || { pkill -x rofi 2>/dev/null; rofi -show drun; }'"
+        "on-click": "/usr/local/bin/labwc-appmenu"
     },
     "wlr/taskbar": {
         "format": "{icon} {title:.20}",
@@ -51,98 +49,4 @@
         "tooltip": false,
         "on-click": "/usr/local/bin/labwc-powermenu"
     }
-},
-{
-    "name": "dock",
-    "layer": "top",
-    "position": "bottom",
-    "height": 42,
-    "margin-bottom": 4,
-    "spacing": 6,
-    "modules-left": [],
-    "modules-center": [
-        "image#audio",
-        "image#video",
-        "image#browser",
-        "image#chat",
-        "image#calc",
-        "image#writer",
-        "image#spreadsheet",
-        "image#editor",
-        "image#files",
-        "image#terminal"
-    ],
-    "modules-right": [],
-
-    "image#audio": {
-        "exec": "/usr/local/bin/waybar-icon calculate-audioplayer.desktop strawberry",
-        "interval": "once",
-        "size": 28,
-        "tooltip-format": "Strawberry",
-        "on-click": "strawberry &"
-    },
-    "image#video": {
-        "exec": "/usr/local/bin/waybar-icon calculate-videoplayer.desktop smplayer",
-        "interval": "once",
-        "size": 28,
-        "tooltip-format": "SMPlayer",
-        "on-click": "smplayer &"
-    },
-    "image#browser": {
-        "exec": "/usr/local/bin/waybar-icon calculate-browser.desktop firefox",
-        "interval": "once",
-        "size": 28,
-        "tooltip-format": "Firefox",
-        "on-click": "firefox &"
-    },
-    "image#chat": {
-        "exec": "/usr/local/bin/waybar-icon calculate-chat.desktop net.zoite.Zoitechat.desktop zoitechat internet-chat",
-        "interval": "once",
-        "size": 28,
-        "tooltip-format": "Zoitechat",
-        "on-click": "zoitechat &"
-    },
-    "image#calc": {
-        "exec": "/usr/local/bin/waybar-icon galculator.desktop galculator accessories-calculator",
-        "interval": "once",
-        "size": 28,
-        "tooltip-format": "Galculator",
-        "on-click": "galculator &"
-    },
-    "image#writer": {
-        "exec": "/usr/local/bin/waybar-icon calculate-writer.desktop libreoffice-writer",
-        "interval": "once",
-        "size": 28,
-        "tooltip-format": "LibreOffice Writer",
-        "on-click": "libreoffice --writer &"
-    },
-    "image#spreadsheet": {
-        "exec": "/usr/local/bin/waybar-icon calculate-calc.desktop libreoffice-calc",
-        "interval": "once",
-        "size": 28,
-        "tooltip-format": "LibreOffice Calc",
-        "on-click": "libreoffice --calc &"
-    },
-    "image#editor": {
-        "exec": "/usr/local/bin/waybar-icon featherpad.desktop featherpad accessories-text-editor",
-        "interval": "once",
-        "size": 28,
-        "tooltip-format": "FeatherPad",
-        "on-click": "featherpad &"
-    },
-    "image#files": {
-        "exec": "/usr/local/bin/waybar-icon pcmanfm-qt.desktop system-file-manager folder",
-        "interval": "once",
-        "size": 28,
-        "tooltip-format": "PCManFM-Qt",
-        "on-click": "pcmanfm-qt &"
-    },
-    "image#terminal": {
-        "exec": "/usr/local/bin/waybar-icon foot.desktop foot utilities-terminal",
-        "interval": "once",
-        "size": 28,
-        "tooltip-format": "Foot Terminal",
-        "on-click": "foot &"
-    }
 }
-]
