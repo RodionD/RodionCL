@@ -4,6 +4,9 @@
 dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=wlroots >/dev/null 2>&1
 
 WALLPAPER="#-wallpaper(#-install.os_x11_resolution-#,/usr/share/wallpapers/Calculate_Linux/contents/images)-#"
+if [ -z "$WALLPAPER" ] || [ ! -f "$WALLPAPER" ]; then
+	WALLPAPER=$(ls -1 /usr/share/wallpapers/Calculate_Linux/contents/images/*.jpg /usr/share/wallpapers/Calculate_Linux/contents/images/*.png 2>/dev/null | sort -V | tail -n 1)
+fi
 if [ -n "$WALLPAPER" ] && [ -f "$WALLPAPER" ]; then
 	swaybg -i "$WALLPAPER" -m fill >/dev/null 2>&1 &
 else

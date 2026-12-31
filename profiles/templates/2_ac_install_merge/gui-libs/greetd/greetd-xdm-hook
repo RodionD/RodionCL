@@ -2,6 +2,8 @@
 #!/bin/sh
 # PAM session hook for greetd: invokes Calculate xdm login/logout hooks (cl-desktop)
 
+export PATH="/usr/libexec/calculate:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
 [ -z "$PAM_USER" ] && exit 0
 [ "$PAM_USER" = "greetd" ] && exit 0
 [ -x /usr/share/calculate/xdm/xdm ] || exit 0

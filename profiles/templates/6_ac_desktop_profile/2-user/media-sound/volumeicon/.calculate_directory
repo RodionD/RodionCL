@@ -1,1 +1,1 @@
-# Calculate append=skip mergepkg()>=0.5&&ini(update.volumeicon)!=off&&ini(ver.volumeicon)<0.5
+# Calculate append=skip os_linux_shortname==CLDO mergepkg()>=0.5&&ini(update.volumeicon-cldo)!=off&&ini(ver.volumeicon-cldo)<1

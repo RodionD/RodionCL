@@ -1,1 +1,1 @@
-# Calculate mergepkg()>=3.6&&ini(update.openbox)!=off&&ini(ver.openbox)==&&exists(~/.config/openbox/rc.xml)== append=skip
+# Calculate append=skip os_linux_shortname==CLDO mergepkg()>=3.6&&ini(update.openbox-cldo)!=off&&ini(ver.openbox-cldo)<1
