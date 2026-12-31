@@ -7,17 +7,36 @@
     min-height: 0;
 }
 
-window#waybar {
+window#waybar.top {
     background: #1e1e2e;
     color: #cdd6f4;
     border-bottom: 1px solid #313244;
+}
+
+window#waybar.dock {
+    background: transparent;
+}
+
+window#waybar.dock .modules-center {
+    background: rgba(25, 21, 45, 0.92);
+    border: 2px solid #4964bc;
+    border-radius: 8px;
+    padding: 3px 10px;
+}
+
+window#waybar.dock image {
+    padding: 3px 5px;
+    border-radius: 6px;
+}
+
+window#waybar.dock image:hover {
+    background: #3c4274;
 }
 
 #custom-launcher,
 #custom-power,
 #clock,
 #pulseaudio,
-#network,
 #backlight,
 #battery,
 #tray {

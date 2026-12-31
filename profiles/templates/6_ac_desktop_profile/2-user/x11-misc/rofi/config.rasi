@@ -10,6 +10,7 @@ configuration {
     hover-select: true;
     me-select-entry: "";
     me-accept-entry: "MousePrimary";
+    kb-cancel: "Escape,MouseSecondary";
 }
 
 @theme "/dev/null"

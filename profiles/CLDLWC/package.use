@@ -2,6 +2,7 @@ sys-apps/calculate-utils client qt6
 gui-wm/labwc X icons nls svg
 gui-apps/swaybg gdk-pixbuf
 gui-apps/waybar tray network wifi backlight pipewire pulseaudio upower
+gnome-extra/nm-applet appindicator
 x11-misc/rofi wayland drun windowmode
 media-gfx/imv wayland
 app-office/libreoffice-bin java
