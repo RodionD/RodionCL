@@ -1,9 +1,17 @@
 # Calculate path=/usr/local/bin chmod=0755
 #!/bin/sh
-# Wayland power/session menu using rofi
+# Wayland power/session menu using rofi (toggles if already open, replaces main menu if open)
+
+if pkill -f 'rofi -dmenu -i -p Session' 2>/dev/null; then
+	exit 0
+fi
+
+# Close any other open rofi instance (e.g. main drun menu) so rofi pidfile doesn't block us
+pkill -x rofi 2>/dev/null || true
 
 choice=$(printf "Lock\nLogout\nSuspend\nReboot\nPoweroff\n" | \
-	rofi -dmenu -i -p "Session" -lines 5)
+	rofi -dmenu -i -p "Session" -lines 5 \
+		-theme-str 'window { location: northeast; anchor: northeast; x-offset: -4px; y-offset: 34px; width: 200px; } listview { lines: 5; }')
 
 case "$choice" in
 	Lock)

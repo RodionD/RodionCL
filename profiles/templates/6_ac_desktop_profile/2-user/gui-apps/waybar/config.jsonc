@@ -13,7 +13,7 @@
     "custom/launcher": {
         "format": "Menu",
         "tooltip": false,
-        "on-click": "pkill -x rofi || rofi -show drun"
+        "on-click": "sh -c 'pkill -f \"rofi -show drun\" || { pkill -x rofi 2>/dev/null; rofi -show drun; }'"
     },
     "wlr/taskbar": {
         "format": "{icon} {title:.20}",
@@ -49,7 +49,7 @@
     "custom/power": {
         "format": "Power",
         "tooltip": false,
-        "on-click": "pkill -x rofi || /usr/local/bin/labwc-powermenu"
+        "on-click": "/usr/local/bin/labwc-powermenu"
     }
 },
 {
